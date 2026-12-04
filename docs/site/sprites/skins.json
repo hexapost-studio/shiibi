@@ -108,6 +108,11 @@
     "n": 3,
     "fps": 12,
     "loop": false
+   },
+   "quirk": {
+    "n": 7,
+    "fps": 8,
+    "loop": true
    }
   }
  },
@@ -220,6 +225,11 @@
     "n": 3,
     "fps": 12,
     "loop": false
+   },
+   "quirk": {
+    "n": 7,
+    "fps": 8,
+    "loop": true
    }
   }
  }

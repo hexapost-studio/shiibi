@@ -1,0 +1,17 @@
+# Kaze : renarde vive et curieuse. Elle trotte beaucoup, s'assoit peu, dort tôt
+# (roulée dans sa queue) et court après sa queue quand elle s'ennuie.
+[personality]
+walk_speed = 58
+sleep_after = 120
+jump_speed = 500
+mood = { walk = 0.50, sit = 0.10, happy = 0.15, quirk = 0.15, stay = 0.10 }
+idle_secs = [1.2, 3.5]
+walk_secs = [3.0, 9.0]
+sit_secs = [4.0, 10.0]
+quirk_loops = 2
+
+[reactions]
+idle = { face = "curious" }
+quirk = { face = "happy", emote = "sparkle", secs = 1.5 }
+cursor_near = { face = "curious", emote = "question", radius = 200.0 }
+petted = { face = "happy", emote = "heart" }

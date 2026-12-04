@@ -1,0 +1,16 @@
+# Nora : officière sérieuse. Elle patrouille d'un pas réglé, s'assoit rarement,
+# sourit peu, résiste au sommeil et salue au garde-à-vous.
+[personality]
+walk_speed = 44
+sleep_after = 240
+jump_speed = 440
+mood = { walk = 0.55, sit = 0.08, happy = 0.04, quirk = 0.15, stay = 0.18 }
+idle_secs = [2.0, 5.0]
+walk_secs = [4.0, 10.0]
+sit_secs = [5.0, 12.0]
+quirk_loops = 1
+
+[reactions]
+idle = { face = "neutral" }
+quirk = { face = "neutral", emote = "sparkle", secs = 1.2 }
+petted = { face = "puffed", emote = "heart" }

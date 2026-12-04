@@ -109,3 +109,13 @@ happy = { face = "happy", emote = "note" }
 petted = { face = "happy", emote = "heart" }
 cursor_near = { face = "curious", radius = 140 }
 woken = { face = "surprised", emote = "alert" }
+
+# caractère : Mochi est calme et casanier. Il marche peu et lentement, s'assoit
+# souvent, s'endort vite et sautille de joie de temps en temps.
+[personality]
+walk_speed = 32
+sleep_after = 150
+mood = { walk = 0.30, sit = 0.35, happy = 0.10, stay = 0.25 }
+idle_secs = [3.0, 7.0]
+walk_secs = [2.0, 5.0]
+sit_secs = [10.0, 25.0]

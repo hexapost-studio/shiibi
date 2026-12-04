@@ -1,0 +1,17 @@
+# Pip : petite capitaine flâneuse et fière. Elle se pavane lentement, s'assoit
+# volontiers, reste longtemps éveillée et redresse son chapeau à la longue-vue.
+[personality]
+walk_speed = 34
+sleep_after = 300
+jump_speed = 420
+mood = { walk = 0.35, sit = 0.25, happy = 0.10, quirk = 0.15, stay = 0.15 }
+idle_secs = [2.5, 6.0]
+walk_secs = [2.0, 6.0]
+sit_secs = [8.0, 22.0]
+quirk_loops = 1
+
+[reactions]
+idle = { face = "smile" }
+quirk = { face = "curious", emote = "sparkle", secs = 1.5 }
+cursor_near = { face = "smile", emote = "note", radius = 140.0 }
+grab_long = { face = "puffed", emote = "anger", after = 2.0 }

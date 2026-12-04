@@ -63,3 +63,11 @@ Solde Treg après l'essai 1 : 0,41 $.
 - Planches : bonnes. Le générateur a tracé un trait de sol sous la ligne « atterrissage » : `assembler_depart.sans_ligne_de_sol` l'efface. La main qui tient (attrapée) et celle qui caresse sont dessinées malgré le prompt, comme pour Nora : gardées.
 - Échelle : les poses assises de Pip sortent trop petites avec la mesure par largeur du haut (chapeau vu d'en haut) ; corrigé à l'œil (0,80).
 - Téléchargement : la tâche peut être `completed` alors que le fichier renvoie encore une page 404 pendant une minute ou deux. Toujours vérifier que c'est un JPEG.
+
+## Essai 9 : personnalités et gestes signature, 2026-12-04
+
+- Moteur : `[personality]` (envies pesées walk/sit/happy/quirk/stay, vitesse, sommeil, durées) et état `quirk` (cases 80 à 87). Doc : `docs/usine/personnalite.md`. Caractères dans `personnages/<id>/personality.toml`.
+- 2 images, 0,06 $ : gestes de Kaze (court après sa queue) et Pip (longue-vue). Prompts : `personnages/prompts-gestes-signature.md`.
+- Le générateur a donné 7 images au lieu de 8, collées entre elles (queue, longue-vue) : `assembler_depart.par_taches` découpe par blocs de colonnes, avec des coupes imposées pour Pip (`COUPES_GESTE`). Échelle du geste prise sur la hauteur (personnage debout), pas sur la largeur du haut.
+- Le premier effaceur de « trait de sol » effaçait les chapeaux de Pip alignés : il ne retient maintenant qu'une ligne sombre continue sur plus de la moitié de la largeur.
+- L'URL du résultat peut changer de dossier (`reapi/` au lieu de `reapi-slave1/`) : toujours prendre celle que renvoie `reapi.tasks.get`.

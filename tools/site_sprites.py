@@ -10,7 +10,7 @@ from PIL import Image
 
 RACINE = Path(__file__).resolve().parent.parent
 SORTIE = RACINE / "docs" / "site" / "sprites"
-ETATS = ["idle", "walk", "happy", "jump", "sit", "sleep", "petted", "grab", "fall", "land"]
+ETATS = ["idle", "walk", "happy", "jump", "sit", "sleep", "petted", "grab", "fall", "land", "quirk"]
 TAILLE = 128
 # expression du calque visage jouée par état (skins à visage séparé, comme Mochi)
 EXPRESSION = {"sleep": "sleepy", "happy": "happy", "petted": "smile", "grab": "pout", "fall": "surprised", "land": "surprised"}

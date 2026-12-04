@@ -540,3 +540,39 @@ fn sans_squash_le_corps_ne_se_deforme_pas() {
         assert_eq!(p.squash(), Squash::NONE);
     }
 }
+
+#[test]
+fn personnalite_choix_ponderes() {
+    let d = Personality::default();
+    // mêmes seuils que l'ancien comportement : marche < 0,55 ≤ assis < 0,75 ≤ reste
+    assert_eq!(d.choose(0.10), State::Walk);
+    assert_eq!(d.choose(0.60), State::Sit);
+    assert_eq!(d.choose(0.90), State::Idle);
+    let joueuse = Personality { walk: 1.0, sit: 0.0, happy: 1.0, quirk: 2.0, stay: 0.0, ..d };
+    assert_eq!(joueuse.choose(0.1), State::Walk);
+    assert_eq!(joueuse.choose(0.3), State::Happy);
+    assert_eq!(joueuse.choose(0.8), State::Quirk);
+    let rien = Personality { walk: 0.0, sit: 0.0, happy: 0.0, quirk: 0.0, stay: 0.0, ..d };
+    assert_eq!(rien.choose(0.5), State::Idle);
+}
+
+#[test]
+fn geste_signature_joue_puis_repos() {
+    let mut p = posed(21);
+    p.params.sleep_after = 1e9;
+    p.anims.set(State::Quirk, Anim::new(&[80, 81, 82, 83], 8.0, true));
+    p.personality = Personality { walk: 0.0, sit: 0.0, happy: 0.0, quirk: 1.0, stay: 0.0, quirk_loops: 2, ..Personality::default() };
+    let mut vu = false;
+    let mut t = 0.0;
+    while t < 30.0 {
+        let dt = p.wake_in.max(1e-3);
+        t += dt;
+        p.step(dt, &AREA);
+        if p.state == State::Quirk {
+            vu = true;
+            assert!((80..=83).contains(&p.frame), "image {}", p.frame);
+        }
+    }
+    assert!(vu, "le geste signature n'a jamais été joué");
+    assert!(p.state == State::Idle || p.state == State::Quirk);
+}

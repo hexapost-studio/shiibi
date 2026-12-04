@@ -21,7 +21,7 @@ def font(n):
 
 def planche():
     skins = {s["id"]: s for s in json.loads((SP / "skins.json").read_text())}
-    etats = ["idle", "walk", "happy", "jump", "grab", "fall", "land", "sit", "sleep", "petted"]
+    etats = ["idle", "walk", "happy", "jump", "grab", "fall", "land", "sit", "sleep", "petted", "quirk"]
     C, L = 128, 130
     largeur = L + 8 * C + 40
     blocs = []

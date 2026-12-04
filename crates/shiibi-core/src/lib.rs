@@ -86,6 +86,8 @@ named_enum!(
         // ko : assommée après une grosse chute ; soot : noircie par une explosion (gags)
         Ko = "ko",
         Soot = "soot",
+        // geste signature du personnage (`[personality]` du template)
+        Quirk = "quirk",
     }
 );
 
@@ -140,6 +142,7 @@ named_enum!(
         Duck = "duck",
         Ko = "ko",
         Soot = "soot",
+        Quirk = "quirk",
     }
 );
 
@@ -191,6 +194,7 @@ impl Default for Anims {
             Anim::new(&[0], 1.0, true),  // duck
             Anim::new(&[0], 1.0, true),  // ko
             Anim::new(&[0], 1.0, true),  // soot
+            Anim::new(&[0], 4.0, false), // quirk : seulement si le skin le dessine
         ])
     }
 }
@@ -254,6 +258,7 @@ impl Default for Reactions {
                 r(E::Surprised, Some(M::Sweat)), // duck
                 r(E::Sad, None),                 // ko
                 r(E::Surprised, None),           // soot
+                r(E::Happy, Some(M::Sparkle)),   // quirk
             ],
             grab_long_after: 3.0,
             cursor_near_radius: 140.0,
@@ -298,6 +303,60 @@ impl Default for Params {
             double_click: 0.35,
             pet_distance: 180.0,
         }
+    }
+}
+
+/// Caractère du personnage : ce qu'il choisit de faire quand on le laisse tranquille
+/// (`[personality]` du template). Les poids sont relatifs, pas forcément de somme 1.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Personality {
+    /// Poids de chaque choix à la fin d'une pause : marcher, s'asseoir, sautiller de joie,
+    /// faire son geste signature, rester encore debout.
+    pub walk: f64,
+    pub sit: f64,
+    pub happy: f64,
+    pub quirk: f64,
+    pub stay: f64,
+    /// Durées (min, max) en secondes : pause debout, balade, temps assis.
+    pub idle_secs: (f64, f64),
+    pub walk_secs: (f64, f64),
+    pub sit_secs: (f64, f64),
+    /// Nombre de fois que le geste signature est joué d'affilée.
+    pub quirk_loops: u32,
+}
+
+impl Default for Personality {
+    fn default() -> Self {
+        Self {
+            walk: 0.55,
+            sit: 0.2,
+            happy: 0.0,
+            quirk: 0.0,
+            stay: 0.25,
+            idle_secs: (2.0, 6.0),
+            walk_secs: (2.0, 7.0),
+            sit_secs: (6.0, 20.0),
+            quirk_loops: 1,
+        }
+    }
+}
+
+impl Personality {
+    /// Choix pondéré pour un tirage `r` dans [0, 1).
+    pub fn choose(&self, r: f64) -> State {
+        let w = [self.walk, self.sit, self.happy, self.quirk, self.stay].map(|v| v.max(0.0));
+        let total: f64 = w.iter().sum();
+        if total <= 0.0 {
+            return State::Idle;
+        }
+        let mut x = r * total;
+        for (i, s) in [State::Walk, State::Sit, State::Happy, State::Quirk, State::Idle].into_iter().enumerate() {
+            if x < w[i] {
+                return s;
+            }
+            x -= w[i];
+        }
+        State::Idle
     }
 }
 
@@ -439,6 +498,7 @@ pub struct Pet {
     pub frame: u16,
     pub body: Body,
     pub params: Params,
+    pub personality: Personality,
     pub anims: Anims,
     pub reactions: Reactions,
     /// Secondes avant le prochain pas utile (la boucle peut dormir d'ici là).
@@ -501,6 +561,7 @@ impl Pet {
             frame: anims.get(State::Fall).frames[0],
             body,
             params: Params::default(),
+            personality: Personality::default(),
             anims,
             reactions,
             wake_in: 0.0,
@@ -557,12 +618,23 @@ impl Pet {
         self.hold = 0.0;
         self.frame = self.anims.get(s).frames[0];
         match s {
-            State::Idle => self.timer = self.rng.range(2.0, 6.0),
+            State::Idle => {
+                let (a, b) = self.personality.idle_secs;
+                self.timer = self.rng.range(a, b);
+            }
             State::Walk => {
-                self.timer = self.rng.range(2.0, 7.0);
+                let (a, b) = self.personality.walk_secs;
+                self.timer = self.rng.range(a, b);
                 self.facing_right = self.rng.chance(0.5);
             }
-            State::Sit => self.timer = self.rng.range(6.0, 20.0),
+            State::Sit => {
+                let (a, b) = self.personality.sit_secs;
+                self.timer = self.rng.range(a, b);
+            }
+            State::Quirk => {
+                let a = self.anims.get(State::Quirk);
+                self.timer = a.frames.len() as f64 / a.fps * self.personality.quirk_loops.max(1) as f64;
+            }
             State::Petted => self.timer = 2.0,
             State::Duck => self.timer = 1.4,
             State::Ko => self.timer = 2.0,
@@ -587,6 +659,7 @@ impl Pet {
             State::Duck => Some(Event::Duck),
             State::Ko => Some(Event::Ko),
             State::Soot => Some(Event::Soot),
+            State::Quirk => Some(Event::Quirk),
             _ => None,
         };
         if let Some(ev) = ev {
@@ -638,7 +711,7 @@ impl Pet {
     }
 
     fn ready(&self) -> bool {
-        self.can_act && matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted)
+        self.can_act && matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted | State::Quirk)
     }
 
     /// Tire vers le point (tx, ty), en coordonnées écran. Renvoie faux si elle ne peut pas
@@ -667,7 +740,7 @@ impl Pet {
 
     /// Une explosion à (ex, ey) : la mascotte se protège si elle est assez près.
     pub fn blast(&mut self, ex: f64, ey: f64, radius: f64) {
-        if !self.can_act || !matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted | State::Duck) {
+        if !self.can_act || !matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted | State::Duck | State::Quirk) {
             return;
         }
         let cx = self.x + (self.body.left + self.body.right) / 2.0;
@@ -833,7 +906,7 @@ impl Pet {
     /// Le curseur survole le personnage sans bouton appuyé : `dist` points parcourus.
     /// Assez de va-et-vient = caresse.
     pub fn stroke(&mut self, dist: f64) {
-        if !matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted) {
+        if !matches!(self.state, State::Idle | State::Walk | State::Sit | State::Happy | State::Petted | State::Quirk) {
             return;
         }
         self.since_poke = 0.0;
@@ -931,6 +1004,7 @@ impl Pet {
             State::Duck => Event::Duck,
             State::Ko => Event::Ko,
             State::Soot => Event::Soot,
+            State::Quirk => Event::Quirk,
         };
         let mut expr = self.reactions.get(ev).face;
         if self.calm() && self.cursor_near() {
@@ -1229,16 +1303,19 @@ impl Pet {
                     let r = self.rng.next_f64();
                     if let Some((tx, ty)) = self.training.filter(|_| self.can_act && r < 0.5) {
                         self.shoot_at(tx, ty);
-                    } else if r < 0.55 {
-                        self.enter(State::Walk);
-                    } else if r < 0.75 {
-                        self.enter(State::Sit);
                     } else {
-                        self.timer = self.rng.range(3.0, 8.0);
+                        match self.personality.choose(r) {
+                            State::Idle => {
+                                // rester debout un peu plus longtemps (3 à 8 s par défaut)
+                                let (a, b) = self.personality.idle_secs;
+                                self.timer = self.rng.range(a * 1.5, b * 4.0 / 3.0);
+                            }
+                            s => self.enter(s),
+                        }
                     }
                 }
             }
-            State::Walk | State::Sit | State::Petted | State::Duck | State::Soot => {
+            State::Walk | State::Sit | State::Petted | State::Duck | State::Soot | State::Quirk => {
                 self.timer -= dt;
                 if self.timer <= 0.0 {
                     self.enter(State::Idle);
@@ -1271,7 +1348,7 @@ impl Pet {
             State::Idle => next_frame
                 .min(self.timer.max(0.0) + 1e-3)
                 .min((self.params.sleep_after - self.since_poke).max(1e-3)),
-            State::Sit | State::Petted | State::Duck | State::Ko | State::Soot => next_frame.min(self.timer.max(0.0) + 1e-3),
+            State::Sit | State::Petted | State::Duck | State::Ko | State::Soot | State::Quirk => next_frame.min(self.timer.max(0.0) + 1e-3),
             State::Shoot | State::Throw => next_frame,
             State::Grab => {
                 let left = self.reactions.grab_long_after - self.grab_t;

@@ -5,7 +5,7 @@
 //! nom → case) : à l'affichage, il ne reste que des recherches dans des tableaux.
 
 use serde::Deserialize;
-use shiibi_core::{Anim, Anims, Body, Emote, EmoteShown, Event, Expr, Look, Reaction, Reactions, State};
+use shiibi_core::{Anim, Anims, Body, Emote, EmoteShown, Event, Expr, Look, Personality, Reaction, Reactions, State};
 use shiibi_render::{Frame, Sheet};
 use std::collections::HashMap;
 use std::path::Path;
@@ -25,6 +25,21 @@ struct Tpl {
     reactions: HashMap<String, ReactT>,
     actions: Option<ActionsT>,
     props: Option<PropsT>,
+    personality: Option<PersoT>,
+}
+
+/// `[personality]` : caractère du personnage (voir docs/usine/personnalite.md).
+#[derive(Deserialize, Default)]
+struct PersoT {
+    walk_speed: Option<f64>,
+    sleep_after: Option<f64>,
+    jump_speed: Option<f64>,
+    #[serde(default)]
+    mood: HashMap<String, f64>,
+    idle_secs: Option<[f64; 2]>,
+    walk_secs: Option<[f64; 2]>,
+    sit_secs: Option<[f64; 2]>,
+    quirk_loops: Option<u32>,
 }
 
 #[derive(Deserialize)]
@@ -120,6 +135,11 @@ pub struct Placed {
 
 pub struct Skin {
     pub name: String,
+    pub personality: Personality,
+    /// Réglages de `[personality]` qui remplacent les paramètres du moteur.
+    pub walk_speed: Option<f64>,
+    pub sleep_after: Option<f64>,
+    pub jump_speed: Option<f64>,
     pub density: f64,
     pub size: f64,
     pub body_geom: Body,
@@ -211,6 +231,29 @@ impl Skin {
             }
         }
 
+        let mut personality = Personality::default();
+        let pt = tpl.personality.unwrap_or_default();
+        for (k, v) in &pt.mood {
+            match k.as_str() {
+                "walk" => personality.walk = *v,
+                "sit" => personality.sit = *v,
+                "happy" => personality.happy = *v,
+                "quirk" => personality.quirk = *v,
+                "stay" => personality.stay = *v,
+                _ => warn("envie", k),
+            }
+        }
+        let span = |v: Option<[f64; 2]>, d: (f64, f64)| v.map(|[a, b]| (a.max(0.1), b.max(a.max(0.1)))).unwrap_or(d);
+        personality.idle_secs = span(pt.idle_secs, personality.idle_secs);
+        personality.walk_secs = span(pt.walk_secs, personality.walk_secs);
+        personality.sit_secs = span(pt.sit_secs, personality.sit_secs);
+        if let Some(n) = pt.quirk_loops {
+            personality.quirk_loops = n.max(1);
+        }
+        if !tpl.states.contains_key("quirk") {
+            personality.quirk = 0.0; // pas de geste dessiné : jamais choisi
+        }
+
         let mut reactions = Reactions::default();
         for (name, r) in &tpl.reactions {
             let Some(ev) = Event::from_name(name) else {
@@ -291,6 +334,10 @@ impl Skin {
 
         Ok(Self {
             name: tpl.meta.and_then(|m| m.name).unwrap_or_else(|| "?".into()),
+            personality,
+            walk_speed: pt.walk_speed,
+            sleep_after: pt.sleep_after,
+            jump_speed: pt.jump_speed,
             density,
             size,
             body_geom,

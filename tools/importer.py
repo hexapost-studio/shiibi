@@ -54,9 +54,11 @@ STATES = {
     "duck": (75, 1, 1, True, False),
     # gag : assommée par terre après une grosse chute (facultatif)
     "ko": (76, 1, 1, True, False),
+    # geste signature du personnage (facultatif, voir docs/usine/personnalite.md)
+    "quirk": (80, 8, 8, True, False),
 }
 ACTIONS = ("shoot", "throw", "duck")
-OPTIONAL = ACTIONS + ("ko",)
+OPTIONAL = ACTIONS + ("ko", "quirk")
 # état absent : quel autre état le remplace (avant de retomber sur la pose d'attente)
 STAND_IN = {"sit": "duck", "sleep": "duck", "petted": "idle", "happy": "idle"}
 EXTS = (".png", ".webp", ".jpg", ".jpeg")
@@ -137,6 +139,21 @@ def place(pose, scale, airborne, flip):
     return cell, warn, (x, y, w, h)
 
 
+def toml_value(v):
+    """Valeur TOML simple : nombre, texte, booléen, liste ou table en ligne."""
+    if isinstance(v, bool):
+        return "true" if v else "false"
+    if isinstance(v, (int, float)):
+        return repr(v)
+    if isinstance(v, str):
+        return '"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    if isinstance(v, list):
+        return "[" + ", ".join(toml_value(x) for x in v) + "]"
+    if isinstance(v, dict):
+        return "{ " + ", ".join(f"{k} = {toml_value(x)}" for k, x in v.items()) + " }"
+    raise ValueError(v)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("src")
@@ -214,6 +231,8 @@ def main():
         states_out[st] = (frames, fps, loop)
 
     os.makedirs(os.path.join(args.dst, "textures"), exist_ok=True)
+    used = max(i for frames, *_ in states_out.values() for i in frames)
+    body = body.crop((0, 0, body.width, CELL * (used // COLS + 1)))  # pas de lignes vides : moins de mémoire
     body.save(os.path.join(args.dst, "textures", "body.png"), optimize=True)
     face_src = find(args.src, "face")
     if face_src:
@@ -246,10 +265,25 @@ def main():
           "index = { heart = 0, anger = 1, sweat = 2, alert = 3, question = 4, zzz1 = 5, zzz2 = 6, zzz3 = 7, sparkle = 8, note = 9 }", ""]
     for st, (frames, fps, loop) in states_out.items():
         t += [f"[states.{st}]", f"frames = {frames}", f"fps = {fps}", f"loop = {'true' if loop else 'false'}", ""]
-    t += ["[reactions]",
-          'sleep = { face = "blink", emote = "zzz" }', 'grab = { face = "surprised", emote = "sweat" }',
-          'grab_long = { face = "puffed", emote = "anger", after = 3.0 }', 'happy = { face = "happy", emote = "note" }',
-          'petted = { face = "happy", emote = "heart" }', 'woken = { face = "surprised", emote = "alert" }', ""]
+    # caractère du personnage : <sprites>/personality.toml, ou personnages/<id>/personality.toml
+    # (le dossier au-dessus des sources). Ses [reactions] remplacent celles par défaut.
+    reactions = {
+        "sleep": {"face": "blink", "emote": "zzz"}, "grab": {"face": "surprised", "emote": "sweat"},
+        "grab_long": {"face": "puffed", "emote": "anger", "after": 3.0}, "happy": {"face": "happy", "emote": "note"},
+        "petted": {"face": "happy", "emote": "heart"}, "woken": {"face": "surprised", "emote": "alert"},
+    }
+    perso = next((c for c in (os.path.join(args.src, "personality.toml"),
+                              os.path.join(os.path.dirname(os.path.abspath(args.src)), "personality.toml")) if os.path.exists(c)), None)
+    pdata = {}
+    if perso:
+        import tomllib
+        with open(perso, "rb") as f:
+            pdata = tomllib.load(f)
+        reactions.update(pdata.get("reactions", {}))
+    t += ["[reactions]"] + [f"{k} = {toml_value(v)}" for k, v in reactions.items()] + [""]
+    if "personality" in pdata:
+        t += ["# caractère : " + os.path.relpath(perso, ROOT), "[personality]"]
+        t += [f"{k} = {toml_value(v)}" for k, v in pdata["personality"].items()] + [""]
     with open(os.path.join(args.dst, "template.toml"), "w", encoding="utf-8") as f:
         f.write("\n".join(t))
 

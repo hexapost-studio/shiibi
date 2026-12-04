@@ -55,7 +55,7 @@ Pourquoi le visage est à part : clignement, regard qui suit la souris et 10 exp
 | sleep | 40, 41, 42 | 3 | 1 | oui | assis tête penchée, respiration |
 | petted | 48, 49 | 2 | 3 | oui | blotti, tête inclinée |
 
-Index libres réservés pour la suite : `climb` 56 à 59, `hang` 60 à 61, `peek` 62 à 63.
+Index libres réservés pour la suite : `climb` 56 à 59, `hang` 60 à 61, `peek` 62 à 63. Geste signature `quirk` : 80 à 87 (voir [personnalite.md](personnalite.md)).
 
 ## Ancre du visage
 
