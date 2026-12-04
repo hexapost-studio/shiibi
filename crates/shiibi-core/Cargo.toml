@@ -1,0 +1,8 @@
+[package]
+name = "shiibi-core"
+description = "Monde, physique et machine à états des mascottes (pur Rust, sans API système)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]

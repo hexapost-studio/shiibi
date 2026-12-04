@@ -1,0 +1,111 @@
+# Skin par défaut « Mochi » v2 : personnage original. Fichier généré par tools/gen_mochi.py.
+# Format standard des skins shiibi (schéma 1). Voir docs/usine/grille-standard.md.
+schema = 1
+
+[meta]
+id = "default"
+name = "Mochi"
+author = "shiibi"
+license = "cc0"
+version = "0.2.0"
+preview = "preview.png"
+
+[render]
+density = 2                 # pixels de sprite par point affiché (@2x pour Retina)
+
+[sheets.body]
+file = "textures/body.png"
+cell = [256, 256]           # 128 x 128 points
+
+[sheets.face]
+file = "textures/face.png"
+cell = [128, 80]            # 64 x 40 points ; lignes = expressions, colonnes = regard (arrière, face, avant)
+
+[sheets.emotes]
+file = "textures/emotes.png"
+cell = [64, 64]
+
+[body]                      # en points, cellule 128 x 128
+feet_y = 124
+left = 36
+right = 94
+top = 16
+alpha_threshold = 32
+
+[face]
+# centre du calque visage, en points, pour chaque image du corps (absent = pas de visage)
+anchor_default = [71.0, 58.0]
+anchors = { "0" = [71.0, 58.0], "1" = [71.0, 59.5], "2" = [71.0, 60.7], "8" = [71.0, 58.0], "9" = [71.0, 56.9], "10" = [71.0, 56.4], "11" = [71.0, 56.9], "12" = [71.0, 58.0], "13" = [71.0, 56.9], "14" = [71.0, 56.4], "15" = [71.0, 56.9], "16" = [71.0, 70.0], "17" = [71.0, 71.4], "18" = [71.0, 68.6], "19" = [71.0, 55.0], "20" = [71.0, 62.6], "24" = [71.0, 58.0], "25" = [67.3, 57.7], "26" = [71.0, 58.0], "27" = [74.6, 58.6], "32" = [71.0, 58.0], "33" = [71.0, 58.0], "34" = [71.0, 76.2], "35" = [71.0, 65.6], "36" = [71.0, 53.0], "37" = [71.0, 70.2], "38" = [71.0, 53.7], "40" = [66.6, 70.7], "41" = [65.9, 72.4], "48" = [73.8, 60.7], "49" = [75.1, 63.0] }
+expressions = ["neutral", "blink", "smile", "surprised", "puffed", "sad", "curious", "sleepy", "happy", "pout"]   # ligne n = expression n
+
+[emotes]
+offset = [22.0, -40.0]      # centre de l'émote, en points, par rapport à l'ancre du visage
+index = { heart = 0, anger = 1, sweat = 2, alert = 3, question = 4, zzz1 = 5, zzz2 = 6, zzz3 = 7, sparkle = 8, note = 9 }   # case dans emotes.png
+
+# États : frames = indices dans body.png (gauche à droite, haut en bas), fps, loop
+
+[states.idle]
+frames = [0, 1, 2, 1]
+fps = 4
+loop = false
+
+[states.walk]
+frames = [8, 9, 10, 11, 12, 13, 14, 15]
+fps = 10
+loop = true
+
+[states.sit]
+frames = [16, 17]
+fps = 0.5
+loop = true
+
+[states.happy]
+frames = [18, 19, 19, 20]
+fps = 10
+loop = false
+
+[states.grab]
+frames = [24, 25, 26, 27]
+fps = 6
+loop = true
+
+[states.fall]
+frames = [32, 33]
+fps = 10
+loop = true
+
+[states.land]
+frames = [34, 35, 36]
+fps = 12
+loop = false
+
+[states.jump]
+frames = [37, 38]
+fps = 10
+loop = false
+
+[states.sleep]
+frames = [40, 41]
+fps = 1
+loop = true
+
+[states.petted]
+frames = [48, 49]
+fps = 3
+loop = true
+
+# Réactions : expression affichée et émote, par événement
+[reactions]
+idle = { face = "neutral" }
+walk = { face = "neutral" }
+sit = { face = "smile" }
+sleep = { face = "blink", emote = "zzz" }
+grab = { face = "surprised", emote = "sweat" }
+grab_long = { face = "puffed", emote = "anger", after = 3.0 }
+fall = { face = "surprised" }
+land = { face = "blink" }
+jump = { face = "happy" }
+happy = { face = "happy", emote = "note" }
+petted = { face = "happy", emote = "heart" }
+cursor_near = { face = "curious", radius = 140 }
+woken = { face = "surprised", emote = "alert" }

@@ -1,0 +1,226 @@
+[
+ {
+  "id": "default",
+  "name": "Mochi",
+  "states": {
+   "idle": {
+    "n": 4,
+    "fps": 4,
+    "loop": false
+   },
+   "walk": {
+    "n": 8,
+    "fps": 10,
+    "loop": true
+   },
+   "happy": {
+    "n": 4,
+    "fps": 10,
+    "loop": false
+   },
+   "jump": {
+    "n": 2,
+    "fps": 10,
+    "loop": false
+   },
+   "sit": {
+    "n": 2,
+    "fps": 0.5,
+    "loop": true
+   },
+   "sleep": {
+    "n": 2,
+    "fps": 1,
+    "loop": true
+   },
+   "petted": {
+    "n": 2,
+    "fps": 3,
+    "loop": true
+   },
+   "grab": {
+    "n": 4,
+    "fps": 6,
+    "loop": true
+   },
+   "fall": {
+    "n": 2,
+    "fps": 10,
+    "loop": true
+   },
+   "land": {
+    "n": 3,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ {
+  "id": "kaze",
+  "name": "Kaze",
+  "states": {
+   "idle": {
+    "n": 4,
+    "fps": 4,
+    "loop": false
+   },
+   "walk": {
+    "n": 8,
+    "fps": 10,
+    "loop": true
+   },
+   "happy": {
+    "n": 3,
+    "fps": 10,
+    "loop": false
+   },
+   "jump": {
+    "n": 2,
+    "fps": 10,
+    "loop": false
+   },
+   "sit": {
+    "n": 2,
+    "fps": 0.5,
+    "loop": true
+   },
+   "sleep": {
+    "n": 2,
+    "fps": 1,
+    "loop": true
+   },
+   "petted": {
+    "n": 2,
+    "fps": 3,
+    "loop": true
+   },
+   "grab": {
+    "n": 4,
+    "fps": 6,
+    "loop": true
+   },
+   "fall": {
+    "n": 2,
+    "fps": 10,
+    "loop": true
+   },
+   "land": {
+    "n": 3,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ {
+  "id": "nora",
+  "name": "Nora",
+  "states": {
+   "idle": {
+    "n": 4,
+    "fps": 4,
+    "loop": false
+   },
+   "walk": {
+    "n": 6,
+    "fps": 10,
+    "loop": true
+   },
+   "happy": {
+    "n": 3,
+    "fps": 10,
+    "loop": false
+   },
+   "jump": {
+    "n": 2,
+    "fps": 10,
+    "loop": false
+   },
+   "sit": {
+    "n": 2,
+    "fps": 0.5,
+    "loop": true
+   },
+   "sleep": {
+    "n": 3,
+    "fps": 1,
+    "loop": true
+   },
+   "petted": {
+    "n": 2,
+    "fps": 3,
+    "loop": true
+   },
+   "grab": {
+    "n": 4,
+    "fps": 6,
+    "loop": true
+   },
+   "fall": {
+    "n": 2,
+    "fps": 10,
+    "loop": true
+   },
+   "land": {
+    "n": 3,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ },
+ {
+  "id": "pip",
+  "name": "Pip",
+  "states": {
+   "idle": {
+    "n": 4,
+    "fps": 4,
+    "loop": false
+   },
+   "walk": {
+    "n": 8,
+    "fps": 10,
+    "loop": true
+   },
+   "happy": {
+    "n": 3,
+    "fps": 10,
+    "loop": false
+   },
+   "jump": {
+    "n": 2,
+    "fps": 10,
+    "loop": false
+   },
+   "sit": {
+    "n": 2,
+    "fps": 0.5,
+    "loop": true
+   },
+   "sleep": {
+    "n": 2,
+    "fps": 1,
+    "loop": true
+   },
+   "petted": {
+    "n": 2,
+    "fps": 3,
+    "loop": true
+   },
+   "grab": {
+    "n": 4,
+    "fps": 6,
+    "loop": true
+   },
+   "fall": {
+    "n": 2,
+    "fps": 10,
+    "loop": true
+   },
+   "land": {
+    "n": 3,
+    "fps": 12,
+    "loop": false
+   }
+  }
+ }
+]

@@ -1,0 +1,9 @@
+[package]
+name = "shiibi-render"
+description = "Chargement des grilles de sprites et composition CPU"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+png = "0.18"

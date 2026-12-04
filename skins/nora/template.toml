@@ -1,0 +1,139 @@
+# Skin « Nora » importé par tools/importer.py depuis des sprites fournis.
+# Format standard des skins shiibi (schéma 1) : docs/usine/grille-standard.md
+schema = 1
+
+[meta]
+id = "nora"
+name = "Nora"
+license = "personnage original shiibi"
+version = "0.1.0"
+preview = "preview.png"
+
+[render]
+density = 2
+
+[sheets.body]
+file = "textures/body.png"
+cell = [256, 256]
+
+[sheets.props]
+file = "textures/props.png"
+cell = [256, 256]
+
+[sheets.emotes]
+file = "textures/emotes.png"
+cell = [64, 64]
+
+[body]
+feet_y = 124
+left = 36
+right = 94
+top = 16
+alpha_threshold = 32
+
+[face]
+# visage dessiné sur le corps : pas de calque visage ; ces ancres placent les émotes
+anchor_default = [65.8, 48.4]
+anchors = { "0" = [65.8, 48.4], "1" = [65.8, 48.0], "2" = [65.8, 48.4], "8" = [65.8, 46.6], "9" = [65.8, 46.6], "10" = [65.8, 47.0], "11" = [66.0, 46.6], "12" = [65.8, 47.0], "13" = [66.0, 47.0], "16" = [65.8, 53.3], "17" = [66.0, 53.3], "18" = [65.8, 51.2], "19" = [66.0, 48.0], "20" = [65.8, 51.2], "24" = [66.0, 38.5], "25" = [65.8, 38.9], "26" = [65.8, 38.4], "27" = [66.0, 38.6], "32" = [66.0, 51.8], "33" = [66.0, 54.0], "34" = [66.0, 59.2], "35" = [66.0, 48.8], "36" = [66.0, 48.8], "37" = [66.0, 47.3], "38" = [66.0, 48.0], "40" = [65.8, 64.2], "41" = [65.8, 65.2], "42" = [65.8, 65.2], "48" = [66.0, 54.0], "49" = [65.8, 55.4], "64" = [65.8, 47.4], "65" = [65.8, 47.4], "66" = [65.8, 47.7], "67" = [66.0, 47.7], "68" = [65.8, 47.4], "72" = [65.8, 45.6], "73" = [65.8, 45.6], "74" = [66.0, 45.6], "75" = [66.0, 60.6], "76" = [65.8, 75.0] }
+expressions = ["neutral", "blink", "smile", "surprised", "puffed", "sad", "curious", "sleepy", "happy", "pout"]
+
+[emotes]
+offset = [22.0, -30.0]
+index = { heart = 0, anger = 1, sweat = 2, alert = 3, question = 4, zzz1 = 5, zzz2 = 6, zzz3 = 7, sparkle = 8, note = 9 }
+
+[states.shoot]
+frames = [64, 65, 66, 67, 68]
+fps = 8
+loop = false
+
+[states.throw]
+frames = [72, 73, 14, 74]
+fps = 10
+loop = false
+
+[states.duck]
+frames = [75]
+fps = 1
+loop = true
+
+[states.idle]
+frames = [0, 1, 2, 1]
+fps = 4
+loop = false
+
+[states.walk]
+frames = [8, 9, 10, 11, 12, 13]
+fps = 10
+loop = true
+
+[states.sit]
+frames = [16, 17]
+fps = 0.5
+loop = true
+
+[states.happy]
+frames = [18, 19, 20]
+fps = 10
+loop = false
+
+[states.grab]
+frames = [24, 25, 26, 27]
+fps = 6
+loop = true
+
+[states.fall]
+frames = [32, 33]
+fps = 10
+loop = true
+
+[states.land]
+frames = [34, 35, 36]
+fps = 12
+loop = false
+
+[states.jump]
+frames = [37, 38]
+fps = 10
+loop = false
+
+[states.sleep]
+frames = [40, 41, 42]
+fps = 1
+loop = true
+
+[states.petted]
+frames = [48, 49]
+fps = 3
+loop = true
+
+[states.ko]
+frames = [76]
+fps = 1
+loop = true
+
+[reactions]
+sleep = { face = "blink", emote = "zzz" }
+grab = { face = "surprised", emote = "sweat" }
+grab_long = { face = "puffed", emote = "anger", after = 3.0 }
+happy = { face = "happy", emote = "note" }
+petted = { face = "happy", emote = "heart" }
+woken = { face = "surprised", emote = "alert" }
+
+[actions]
+# bout du canon (image de tir) et main de lancer, en points, personnage tourné vers la droite
+muzzle = [113.0, 60.2]
+hand = [95.0, 27.0]
+# images d'impact (silhouettes) au départ du coup : [tir, lancer]
+impact = [78, 79]
+
+[states.soot]
+frames = [77]
+fps = 1
+loop = true
+
+[props]
+index = { cible = 0, cible_trouee = 1, cible_cassee = 2, grenade = 3, balle = 4, flash1 = 5, flash2 = 6, flash3 = 7, etincelle = 8, etincelle2 = 9, eclats = 10, flamme = 11, boom = 12, fumee1 = 13, fumee2 = 14, volute = 15, poussiere1 = 16, poussiere2 = 17, poussiere3 = 18, impact1 = 19, impact2 = 20, vitesse1 = 21, vitesse2 = 22, concentration = 23, concentration2 = 24, paillettes = 25, paillettes2 = 26, tete_tourne1 = 27, tete_tourne2 = 28, tete_tourne3 = 29, bulle1 = 30, bulle2 = 31, bulle3 = 32, veine1 = 33, veine2 = 34, vapeur1 = 35, vapeur2 = 36, goutte_geante = 37, choc = 38, deprime = 39, ame = 40, sfx_pan = 41, sfx_boum = 42, sfx_paf = 43, sfx_hop = 44, sfx_tadam = 45, sfx_grr = 46 }
+
+[reactions.duck]
+face = "surprised"
+emote = "sweat"

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>shiibi · des mascottes chibi qui vivent sur ton bureau</title>
+<meta name="description" content="shiibi : mascottes de bureau chibi en Rust, à skins interchangeables, qui ne consomment presque rien.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --ink:#2a2233; --soft:#6b6078; --paper:#fffaf3; --card:#ffffff;
+  --pink:#ff8fb1; --peach:#ffc9a8; --mint:#8fe3cf; --sky:#a9c8ff; --lilac:#c9b4ff; --gold:#ffd56b;
+  --r:22px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.6;overflow-x:hidden}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 24px}
+
+/* Ciel du haut */
+header.hero{position:relative;padding:28px 0 140px;background:
+  radial-gradient(circle at 12% 30%,#ffe3ee 0 14%,transparent 15%),
+  radial-gradient(circle at 88% 20%,#e3f0ff 0 12%,transparent 13%),
+  linear-gradient(180deg,#fff0f6 0%,#f3ecff 55%,var(--paper) 100%);overflow:hidden}
+nav{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.logo{font-weight:800;font-size:28px;letter-spacing:.5px;text-decoration:none}
+.logo span{color:var(--pink)}
+nav .links{display:flex;gap:18px;flex-wrap:wrap}
+nav .links a{text-decoration:none;font-weight:700;color:var(--soft)}
+nav .links a:hover{color:var(--ink)}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:32px;align-items:center;margin-top:56px}
+h1{font-size:clamp(34px,5.4vw,60px);line-height:1.08;margin:0 0 18px;font-weight:800}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--pink),var(--lilac));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{font-size:19px;color:var(--soft);max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:26px}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:13px 22px;border-radius:999px;font-weight:800;text-decoration:none;border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ink)}
+.btn.main{background:var(--pink);color:#fff}
+.btn.alt{background:#fff}
+.stage{position:relative;height:300px;border-radius:var(--r);background:#fff;border:3px solid var(--ink);box-shadow:0 8px 0 var(--ink);overflow:hidden}
+.stage .screen{position:absolute;inset:0;background:linear-gradient(180deg,#dfe9ff,#f6efff)}
+.stage .dock{position:absolute;left:12%;right:12%;bottom:10px;height:34px;border-radius:12px;background:rgba(255,255,255,.65);border:2px solid rgba(42,34,51,.15)}
+.stage .win{position:absolute;left:8%;top:14%;width:58%;height:46%;border-radius:10px;background:#fff;border:2px solid rgba(42,34,51,.12);box-shadow:0 6px 20px rgba(42,34,51,.08)}
+.stage .win:before{content:"";position:absolute;left:10px;top:9px;width:42px;height:9px;border-radius:9px;background:radial-gradient(circle at 4px 4px,#ff8a8a 4px,transparent 5px),radial-gradient(circle at 19px 4px,#ffd56b 4px,transparent 5px),radial-gradient(circle at 34px 4px,#8fe3a0 4px,transparent 5px)}
+.stage .hint{position:absolute;right:12px;top:10px;font-size:13px;font-weight:700;color:var(--soft);background:#fff;border-radius:999px;padding:3px 10px;border:2px solid rgba(42,34,51,.12)}
+.sprite{position:absolute;width:128px;height:128px;background-repeat:no-repeat;image-rendering:auto;cursor:grab;touch-action:none;user-select:none}
+.sprite.grabbed{cursor:grabbing}
+.clouds{position:absolute;left:0;right:0;bottom:-2px;height:120px;pointer-events:none}
+
+/* Bandeau chiffres */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:-80px;position:relative;z-index:2}
+.stat{background:var(--card);border:3px solid var(--ink);border-radius:var(--r);padding:18px;text-align:center;box-shadow:0 6px 0 var(--ink)}
+.stat b{display:block;font-size:30px;font-weight:800}
+.stat span{color:var(--soft);font-size:14px;font-weight:700}
+.stat:nth-child(1) b{color:#e2557f}.stat:nth-child(2) b{color:#3aa98f}.stat:nth-child(3) b{color:#5a7fd6}.stat:nth-child(4) b{color:#8a63d8}
+
+section{padding:84px 0 10px}
+h2{font-size:clamp(28px,3.6vw,40px);margin:0 0 8px;font-weight:800}
+.sub{color:var(--soft);margin:0 0 34px;font-size:17px}
+.tag{display:inline-block;font-size:13px;font-weight:800;padding:3px 12px;border-radius:999px;border:2px solid var(--ink);background:var(--gold);margin-bottom:12px}
+
+/* Personnages */
+.cast{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:22px}
+.char{background:var(--card);border:3px solid var(--ink);border-radius:var(--r);box-shadow:0 7px 0 var(--ink);overflow:hidden}
+.char .pane{height:200px;display:flex;align-items:flex-end;justify-content:center;position:relative}
+.char .pane .sprite{position:relative;width:160px;height:160px;cursor:default;background-size:auto 160px}
+.char .body{padding:16px 18px 20px}
+.char h3{margin:0;font-size:24px}
+.char .mix{color:var(--soft);font-size:14px;font-weight:700;margin:2px 0 12px}
+.char p{margin:0 0 14px;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:inherit;font-size:13px;font-weight:800;padding:4px 11px;border-radius:999px;border:2px solid var(--ink);background:#fff;cursor:pointer}
+.chip.on{background:var(--ink);color:#fff}
+.soon{display:inline-block;font-size:12px;font-weight:800;padding:2px 9px;border-radius:999px;background:var(--mint);border:2px solid var(--ink);margin-left:8px;vertical-align:middle}
+
+/* Fonctions */
+.feats{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.feat{background:var(--card);border:3px solid var(--ink);border-radius:var(--r);padding:20px;box-shadow:0 6px 0 var(--ink)}
+.feat .ico{font-size:30px}
+.feat h3{margin:6px 0 6px;font-size:19px}
+.feat p{margin:0;color:var(--soft);font-size:15px}
+
+/* Installation */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
+.step{min-width:0;background:var(--card);border:3px solid var(--ink);border-radius:var(--r);padding:20px;position:relative}
+.step:before{counter-increment:s;content:counter(s);position:absolute;top:-16px;left:18px;width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:grid;place-items:center;border:3px solid var(--ink)}
+.step h3{margin:8px 0 8px;font-size:18px}
+pre{margin:0;background:#2a2233;color:#fbe9f2;border-radius:14px;padding:14px 16px;font-size:13.5px;overflow-x:auto;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.note{font-size:14px;color:var(--soft);margin-top:14px}
+
+/* Usine */
+.factory{display:grid;grid-template-columns:1fr 1fr;gap:26px;align-items:start}
+.factory ol{margin:0;padding-left:22px}
+.factory li{margin-bottom:10px}
+
+footer{margin-top:90px;padding:40px 0 60px;background:#2a2233;color:#e9e2f2}
+footer .wrap{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap}
+footer a{color:#ffc2d6}
+
+@media (max-width:860px){
+  .hero-grid,.factory{grid-template-columns:1fr}
+  .stats{grid-template-columns:repeat(2,1fr)}
+  .feats,.steps{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <nav>
+      <a class="logo" href="#">shii<span>bi</span></a>
+      <div class="links">
+        <a href="#persos">Personnages</a>
+        <a href="#installer">Installer</a>
+        <a href="#usine">Créer son perso</a>
+        <a href="https://github.com/hexapost-studio/shiibi">GitHub</a>
+      </div>
+    </nav>
+    <div class="hero-grid">
+      <div>
+        <h1>Un petit chibi qui <em>vit sur ton bureau</em>.</h1>
+        <p class="lead">shiibi fait marcher, dormir, sauter et bouder des mascottes chibi au-dessus de tes fenêtres.
+          Écrit en Rust, il ne réveille presque jamais ton processeur. Change de personnage en déposant un dossier de sprites.</p>
+        <div class="cta">
+          <a class="btn main" href="#installer">⬇ Installer</a>
+          <a class="btn alt" href="https://github.com/hexapost-studio/shiibi">★ Voir le code</a>
+        </div>
+      </div>
+      <div class="stage" id="stage" aria-label="Démo : attrape la mascotte et lance-la">
+        <div class="screen"></div><div class="win"></div><div class="dock"></div>
+        <div class="hint">attrape-moi ↓</div>
+      </div>
+    </div>
+  </div>
+  <svg class="clouds" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true">
+    <path fill="#fffaf3" d="M0 80 Q60 40 120 70 T240 66 T360 74 T480 58 T600 72 T720 54 T840 70 T960 60 T1080 74 T1200 58 T1320 70 T1440 62 V120 H0Z"/>
+  </svg>
+</header>
+
+<div class="wrap">
+  <div class="stats">
+    <div class="stat"><b>&lt; 0,1 %</b><span>d'un cœur CPU au repos</span></div>
+    <div class="stat"><b>~1 /s</b><span>réveil du processus au repos</span></div>
+    <div class="stat"><b>0</b><span>contexte GPU, rendu CPU</span></div>
+    <div class="stat"><b>1 dossier</b><span>= un nouveau personnage</span></div>
+  </div>
+</div>
+
+<section id="persos">
+  <div class="wrap">
+    <span class="tag">La troupe</span>
+    <h2>Choisis ton compagnon</h2>
+    <p class="sub">Tous les personnages sont originaux et livrés avec le dépôt. Clique sur une action pour la jouer.</p>
+    <div class="cast" id="cast"></div>
+  </div>
+</section>
+
+<section>
+  <div class="wrap">
+    <span class="tag" style="background:var(--mint)">Ce qu'il sait faire</span>
+    <h2>Vivant, mais discret</h2>
+    <p class="sub">Une vraie petite vie d'animé, sans manger la batterie.</p>
+    <div class="feats">
+      <div class="feat"><div class="ico">🚶</div><h3>Il se promène</h3><p>Marche sur le Dock, s'assoit, respire, s'endort après quelques minutes sans toi.</p></div>
+      <div class="feat"><div class="ico">🫳</div><h3>Attrape et lance</h3><p>Prends-le à la souris et jette-le : gravité, rebonds sur les bords de l'écran, atterrissage écrasé.</p></div>
+      <div class="feat"><div class="ico">💢</div><h3>Gags d'animé</h3><p>Lignes de vitesse, bulle de nez, veine de colère, étoiles du KO, squash &amp; stretch.</p></div>
+      <div class="feat"><div class="ico">🖱️</div><h3>Clics transparents</h3><p>À côté du personnage, tes clics passent aux fenêtres du dessous, au pixel près.</p></div>
+      <div class="feat"><div class="ico">🪶</div><h3>Ultra léger</h3><p>Pas de boucle à 60 images/s : il ne se réveille que quand une image change.</p></div>
+      <div class="feat"><div class="ico">🎨</div><h3>Skins à volonté</h3><p>Un fichier <code>template.toml</code> et une planche PNG suffisent pour un nouveau perso.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="installer">
+  <div class="wrap">
+    <span class="tag" style="background:var(--sky)">Installer</span>
+    <h2>Sur ton Mac en trois commandes</h2>
+    <p class="sub">macOS d'abord. Windows arrive au prochain jalon.</p>
+    <div class="steps">
+      <div class="step"><h3>Installe Rust</h3>
+<pre>xcode-select --install
+curl https://sh.rustup.rs -sSf | sh</pre></div>
+      <div class="step"><h3>Récupère shiibi</h3>
+<pre>git clone https://github.com/hexapost-studio/shiibi
+cd shiibi</pre></div>
+      <div class="step"><h3>Lance ta mascotte</h3>
+<pre>cargo run --release
+# ou un autre perso :
+cargo run --release -- --skin skins/nora</pre></div>
+    </div>
+    <p class="note">L'icône dans la barre des menus permet de masquer, replacer ou quitter la mascotte. <code>--stats</code> affiche sa consommation toutes les 10 secondes.</p>
+  </div>
+</section>
+
+<section id="usine">
+  <div class="wrap factory">
+    <div>
+      <span class="tag" style="background:var(--lilac)">L'usine à chibis</span>
+      <h2>Crée ton propre personnage</h2>
+      <p class="sub">Chaque perso suit la même grille : une case de 256 px par image, les pieds sur la même ligne.</p>
+      <ol>
+        <li>Remplis une fiche dans <code>personnages/_modele/fiche.md</code> (nom, palette, signes distinctifs).</li>
+        <li>Dessine ou génère la référence, puis une planche par animation (gabarits dans <code>docs/usine/</code>).</li>
+        <li>Range tes sprites dans un dossier et passe-les à <code>tools/importer.py</code>.</li>
+        <li>Lance <code>cargo run --release -- --skin skins/ton-perso</code> et regarde-le vivre.</li>
+      </ol>
+      <p class="note">Merci de ne partager que des personnages originaux ou dont tu as les droits.</p>
+    </div>
+<pre>[meta]
+id = "kaze"
+name = "Kaze"
+
+[sheets.body]
+file = "textures/body.png"
+cell = [256, 256]
+
+[states.walk]
+frames = [8, 9, 10, 11, 12, 13]
+fps = 10
+
+[states.sleep]
+frames = [40, 41, 42]
+fps = 1</pre>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><b>shiibi</b> · code sous licence MIT ou Apache 2.0 · personnages sous CC BY 4.0</div>
+    <div><a href="https://github.com/hexapost-studio/shiibi">github.com/hexapost-studio/shiibi</a></div>
+  </div>
+</footer>
+
+<script>
+const BASE = "site/sprites/";
+const LABELS = {idle:"repos",walk:"marche",happy:"joie",jump:"saut",sit:"assis",sleep:"dodo",petted:"câlin",grab:"attrapé",fall:"chute",land:"atterrit"};
+const BLURBS = {
+  default:["Mochi","boule de riz × compagnon de poche","La mascotte par défaut : ronde, calme, toujours partante pour une sieste."],
+  nora:["Nora","mage de l'air × uniforme d'époque","Officière minuscule et très sérieuse, qui boude quand on range ses cibles."],
+  kaze:["Kaze","yōkai renarde × néons cyberpunk","Petite renarde aux circuits lumineux, qui s'enroule dans sa queue pour dormir."],
+  pip:["Pip","pirate des nuages × petite sorcière","Capitaine d'un navire qui n'existe pas encore, chapeau toujours de travers."]
+};
+const SOON = [];
+
+/* Joue une bande d'images sur un élément */
+function player(el, skin, size){
+  let timer=null, frame=0, cur=null;
+  return {
+    play(state, onEnd){
+      const st=skin.states[state]; if(!st) return;
+      cur=state; frame=0; clearInterval(timer);
+      el.style.backgroundImage=`url(${BASE}${skin.id}/${state}.png)`;
+      el.style.backgroundSize=`${st.n*size}px ${size}px`;
+      const draw=()=>{el.style.backgroundPosition=`${-frame*size}px 0`;};
+      draw();
+      const fps=Math.max(st.fps,0.5);
+      timer=setInterval(()=>{
+        frame++;
+        if(frame>=st.n){ if(st.loop===false||onEnd){ frame=st.n-1; clearInterval(timer); draw(); onEnd&&onEnd(); return;} frame=0; }
+        draw();
+      },1000/fps);
+    },
+    get state(){return cur;}
+  };
+}
+
+fetch(BASE+"skins.json").then(r=>r.json()).then(skins=>{
+  const cast=document.getElementById("cast");
+  const order=["kaze","pip","nora","default"];
+  skins.sort((a,b)=>order.indexOf(a.id)-order.indexOf(b.id));
+  const grads=["#ffe3ee,#ffd1e0","#e3f0ff,#d4e4ff","#e8fff7,#cff5ea","#f3ecff,#e3d8ff"];
+  skins.forEach((s,i)=>{
+    const [name,mix,txt]=BLURBS[s.id]||[s.name,"",""];
+    const card=document.createElement("article"); card.className="char";
+    card.innerHTML=`<div class="pane" style="background:linear-gradient(180deg,${grads[i%4]})"><div class="sprite"></div></div>
+      <div class="body"><h3>${name}</h3><div class="mix">${mix}</div><p>${txt}</p><div class="chips"></div></div>`;
+    const sp=card.querySelector(".sprite"), p=player(sp,s,160), chips=card.querySelector(".chips");
+    Object.keys(s.states).forEach(k=>{
+      const b=document.createElement("button"); b.className="chip"; b.textContent=LABELS[k]||k;
+      b.onclick=()=>{chips.querySelectorAll(".chip").forEach(c=>c.classList.remove("on")); b.classList.add("on"); p.play(k);};
+      chips.appendChild(b);
+      if(k==="walk"){b.classList.add("on"); p.play(k);}
+    });
+    cast.appendChild(card);
+  });
+  SOON.forEach(([name,mix])=>{
+    const card=document.createElement("article"); card.className="char";
+    card.innerHTML=`<div class="pane" style="background:#f6f1ea;align-items:center;font-size:64px">🥚</div><div class="body"><h3>${name}<span class="soon">bientôt</span></h3><div class="mix">${mix}</div></div>`;
+    cast.appendChild(card);
+  });
+  demo(skins.find(s=>s.id==="kaze")||skins.find(s=>s.id==="nora")||skins[0]);
+});
+
+/* Démo du héros : une mini version du moteur (marche, attrape, lance, gravité, rebonds, sieste) */
+function demo(skin){
+  const stage=document.getElementById("stage"), S=128;
+  const el=document.createElement("div"); el.className="sprite"; stage.appendChild(el);
+  const p=player(el,skin,S);
+  const floor=()=>stage.clientHeight-38-S+18, W=()=>stage.clientWidth;
+  let x=40,y=0,vx=0,vy=0,dir=1,mode="fall",idleT=0,drag=null,last=performance.now(),hist=[];
+  const set=st=>{ if(p.state!==st) p.play(st); };
+  const face=()=>{el.style.transform=dir<0?"scaleX(-1)":"none";};
+  set("fall");
+  function tick(now){
+    const dt=Math.min((now-last)/1000,0.05); last=now;
+    if(mode==="drag"){ /* suit la souris */ }
+    else if(mode==="fall"){
+      vy+=1400*dt; x+=vx*dt; y+=vy*dt;
+      if(x<-20){x=-20;vx=-vx*0.6;} if(x>W()-S+20){x=W()-S+20;vx=-vx*0.6;}
+      if(y>=floor()){ y=floor(); if(vy>420){vy=-vy*0.35; vx*=0.7;} else { vy=0; vx=0; mode="land"; p.play("land",()=>{mode="idle";idleT=0;set("idle");}); } }
+      else set("fall");
+    }
+    else if(mode==="walk"){
+      x+=dir*55*dt; if(x<0||x>W()-S){dir=-dir; x=Math.max(0,Math.min(W()-S,x));} face();
+      idleT+=dt; if(idleT>4+Math.random()*3){mode="idle";idleT=0;set("idle");}
+    }
+    else if(mode==="idle"){
+      idleT+=dt;
+      if(idleT>3){ const r=Math.random(); idleT=0;
+        if(r<0.55){mode="walk";dir=Math.random()<.5?-1:1;face();set("walk");}
+        else if(r<0.75){mode="happy";p.play("happy",()=>{mode="idle";set("idle");});}
+        else if(skin.states.sleep){mode="sleep";set("sleep");}
+      }
+    }
+    else if(mode==="sleep"){ idleT+=dt; if(idleT>10){mode="idle";idleT=0;set("idle");} }
+    el.style.left=x+"px"; el.style.top=y+"px";
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+  const pos=e=>{const r=stage.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+  el.addEventListener("pointerdown",e=>{
+    el.setPointerCapture(e.pointerId); const [mx,my]=pos(e);
+    drag={dx:mx-x,dy:my-y,moved:false}; mode="drag"; hist=[[performance.now(),mx,my]];
+    el.classList.add("grabbed"); set("grab");
+  });
+  el.addEventListener("pointermove",e=>{
+    if(!drag) return; const [mx,my]=pos(e); drag.moved=true;
+    x=mx-drag.dx; y=Math.min(my-drag.dy,floor()); hist.push([performance.now(),mx,my]); if(hist.length>6) hist.shift();
+  });
+  el.addEventListener("pointerup",()=>{
+    if(!drag) return; el.classList.remove("grabbed");
+    const a=hist[0], b=hist[hist.length-1], t=Math.max((b[0]-a[0])/1000,0.016);
+    vx=drag.moved?(b[1]-a[1])/t:0; vy=drag.moved?(b[2]-a[2])/t:0;
+    vx=Math.max(-1400,Math.min(1400,vx)); vy=Math.max(-1400,Math.min(1400,vy));
+    drag=null; mode="fall";
+    if(Math.abs(vx)>40){dir=vx>0?1:-1;face();}
+  });
+}
+</script>
+</body>
+</html>

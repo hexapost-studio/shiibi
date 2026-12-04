@@ -1,0 +1,23 @@
+[package]
+name = "shiibi"
+description = "Mascottes de bureau chibi, légères, à skins interchangeables"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[dependencies]
+shiibi-core = { path = "../shiibi-core" }
+shiibi-render = { path = "../shiibi-render" }
+winit = "0.30"
+raw-window-handle = "0.6"
+serde = { version = "1", features = ["derive"] }
+toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2 = "0.6"
+objc2-foundation = "0.3"
+objc2-app-kit = "0.3"
+objc2-quartz-core = "0.3"
+objc2-core-graphics = "0.3"
+objc2-core-foundation = "0.3"
+tray-icon = { version = "0.27", default-features = false }
