@@ -68,9 +68,9 @@ def fond():
 
 def main():
     im = fond()
-    S = 480                       # cases 256 → 480 px
-    pas = 390
-    x0 = 720                      # titre à gauche ; l'avatar Ko-fi masque le bas gauche
+    S = 430                       # cases 256 → 430 px
+    pas = 360
+    x0 = (W - 3 * pas - S) // 2   # tout dans la zone centrale : Ko-fi rogne les côtés sur les écrans étroits                     # titre à gauche ; l'avatar Ko-fi masque le bas gauche
     sol = H - 34
     ombre = Image.new("RGBA", (W, H))
     do = ImageDraw.Draw(ombre)
@@ -87,14 +87,15 @@ def main():
         e = emote(skin, t, em, 96)
         im.alpha_composite(e, (int(x + S / 2 + dx * S - 42), int(y + bbox[1] + dy * S - 30)))
     d = ImageDraw.Draw(im)
-    f1 = ImageFont.truetype(FONT, 110)
-    f2 = ImageFont.truetype(FONT, 40)
-    titre, sous = "shiibi", "tiny chibis living on your desktop"
-    tx = 130
-    d.text((tx + 5, 90 + 6), titre, font=f1, fill=(190, 150, 210, 160))
-    d.text((tx, 90), titre, font=f1, fill=(70, 46, 96))
-    d.text((tx + 4, 225), sous, font=f2, fill=(110, 86, 140))
-    d.text((tx + 4, 283), "free · open source · Rust", font=f2, fill=(150, 120, 175))
+    f1 = ImageFont.truetype(FONT, 104)
+    f2 = ImageFont.truetype(FONT, 38)
+    titre, sous = "shiibi", "tiny chibis living on your desktop  ·  free & open source"
+    def centre(y, txt, f, c, dx=0):
+        w = d.textlength(txt, font=f)
+        d.text(((W - w) / 2 + dx, y), txt, font=f, fill=c)
+    centre(42 + 6, titre, f1, (190, 150, 210, 160), 5)
+    centre(42, titre, f1, (70, 46, 96))
+    centre(168, sous, f2, (110, 86, 140))
     out = im.convert("RGB")
     out.save(R / "apercus" / "couverture-kofi.png", optimize=True)
 
