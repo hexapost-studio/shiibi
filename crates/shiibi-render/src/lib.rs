@@ -145,20 +145,44 @@ pub struct Sheet {
 }
 
 impl Sheet {
+    /// Charge une planche PNG. Les lignes sont décodées par bandes d'une rangée de
+    /// cellules : l'image entière n'est jamais en mémoire (une planche 2048x2816
+    /// pèserait 23 Mo décodée, que l'allocateur ne rend pas toujours au système).
     pub fn load(path: &Path, cell_w: u32, cell_h: u32, alpha_threshold: u8) -> Result<Self, String> {
-        let file = File::open(path).map_err(|e| format!("{} : {e}", path.display()))?;
+        let err = |e: &dyn std::fmt::Display| format!("{} : {e}", path.display());
+        let file = File::open(path).map_err(|e| err(&e))?;
         let mut dec = png::Decoder::new(BufReader::new(file));
         dec.set_transformations(png::Transformations::normalize_to_color8());
-        let mut reader = dec.read_info().map_err(|e| format!("{} : {e}", path.display()))?;
-        let size = reader
-            .output_buffer_size()
-            .ok_or_else(|| format!("{} : image trop grande", path.display()))?;
-        let mut buf = vec![0u8; size];
-        let info = reader.next_frame(&mut buf).map_err(|e| format!("{} : {e}", path.display()))?;
-        buf.truncate(info.buffer_size());
-        let rgba = to_rgba(&buf, info.color_type)
-            .ok_or_else(|| format!("{} : format de couleur non géré", path.display()))?;
-        Self::from_rgba(info.width, info.height, &rgba, cell_w, cell_h, alpha_threshold)
+        let mut reader = dec.read_info().map_err(|e| err(&e))?;
+        let (w, h) = (reader.info().width, reader.info().height);
+        if reader.info().interlaced {
+            // rare (planches entrelacées) : décodage complet, comme avant
+            let size = reader.output_buffer_size().ok_or_else(|| err(&"image trop grande"))?;
+            let mut buf = vec![0u8; size];
+            let info = reader.next_frame(&mut buf).map_err(|e| err(&e))?;
+            buf.truncate(info.buffer_size());
+            let rgba = to_rgba(&buf, info.color_type).ok_or_else(|| err(&"format de couleur non géré"))?;
+            drop(buf);
+            return Self::from_rgba(w, h, &rgba, cell_w, cell_h, alpha_threshold);
+        }
+        let (Some((cols, rows)), ct) = (grid(w, h, cell_w, cell_h), reader.output_color_type().0) else {
+            return Err(format!("image {w}x{h} non divisible en cellules {cell_w}x{cell_h}"));
+        };
+        let mut frames = Vec::with_capacity((cols * rows) as usize);
+        let mut band = vec![0u8; (w * cell_h * 4) as usize];
+        let line = (w * 4) as usize;
+        for _ in 0..rows {
+            for y in 0..cell_h as usize {
+                let row = reader
+                    .next_row()
+                    .map_err(|e| err(&e))?
+                    .ok_or_else(|| err(&"image tronquée"))?;
+                let dst = &mut band[y * line..(y + 1) * line];
+                rgba_into(row.data(), ct, dst).ok_or_else(|| err(&"format de couleur non géré"))?;
+            }
+            cut_band(&band, w, cols, cell_w, cell_h, alpha_threshold, &mut frames);
+        }
+        Ok(Self { cell_w, cell_h, cols, frames })
     }
 
     pub fn from_rgba(
@@ -169,20 +193,13 @@ impl Sheet {
         cell_h: u32,
         alpha_threshold: u8,
     ) -> Result<Self, String> {
-        if cell_w == 0 || cell_h == 0 || !w.is_multiple_of(cell_w) || !h.is_multiple_of(cell_h) {
+        let Some((cols, rows)) = grid(w, h, cell_w, cell_h) else {
             return Err(format!("image {w}x{h} non divisible en cellules {cell_w}x{cell_h}"));
-        }
-        let (cols, rows) = (w / cell_w, h / cell_h);
+        };
         let mut frames = Vec::with_capacity((cols * rows) as usize);
-        for r in 0..rows {
-            for c in 0..cols {
-                let mut cell = Vec::with_capacity((cell_w * cell_h * 4) as usize);
-                for y in 0..cell_h {
-                    let start = (((r * cell_h + y) * w + c * cell_w) * 4) as usize;
-                    cell.extend_from_slice(&rgba[start..start + (cell_w * 4) as usize]);
-                }
-                frames.push(Frame::from_cell(cell_w, cell_h, cell, alpha_threshold));
-            }
+        let band_len = (w * cell_h * 4) as usize;
+        for r in 0..rows as usize {
+            cut_band(&rgba[r * band_len..(r + 1) * band_len], w, cols, cell_w, cell_h, alpha_threshold, &mut frames);
         }
         Ok(Self { cell_w, cell_h, cols, frames })
     }
@@ -198,15 +215,48 @@ impl Sheet {
     }
 }
 
-fn to_rgba(buf: &[u8], ct: png::ColorType) -> Option<Vec<u8>> {
+/// Colonnes et rangées de la grille, si l'image se découpe exactement en cellules.
+fn grid(w: u32, h: u32, cell_w: u32, cell_h: u32) -> Option<(u32, u32)> {
+    (cell_w > 0 && cell_h > 0 && w.is_multiple_of(cell_w) && h.is_multiple_of(cell_h)).then(|| (w / cell_w, h / cell_h))
+}
+
+/// Découpe une bande (une rangée de cellules, RGBA droit) en images.
+#[allow(clippy::too_many_arguments)]
+fn cut_band(band: &[u8], w: u32, cols: u32, cell_w: u32, cell_h: u32, alpha_threshold: u8, out: &mut Vec<Option<Frame>>) {
+    for c in 0..cols {
+        let mut cell = Vec::with_capacity((cell_w * cell_h * 4) as usize);
+        for y in 0..cell_h {
+            let start = ((y * w + c * cell_w) * 4) as usize;
+            cell.extend_from_slice(&band[start..start + (cell_w * 4) as usize]);
+        }
+        out.push(Frame::from_cell(cell_w, cell_h, cell, alpha_threshold));
+    }
+}
+
+/// Convertit une ligne décodée en RGBA dans `dst` (même nombre de pixels).
+fn rgba_into(src: &[u8], ct: png::ColorType, dst: &mut [u8]) -> Option<()> {
     use png::ColorType::*;
-    Some(match ct {
-        Rgba => buf.to_vec(),
-        Rgb => buf.chunks_exact(3).flat_map(|p| [p[0], p[1], p[2], 255]).collect(),
-        GrayscaleAlpha => buf.chunks_exact(2).flat_map(|p| [p[0], p[0], p[0], p[1]]).collect(),
-        Grayscale => buf.iter().flat_map(|&g| [g, g, g, 255]).collect(),
+    match ct {
+        Rgba => dst.copy_from_slice(src.get(..dst.len())?),
+        Rgb => src.chunks_exact(3).zip(dst.chunks_exact_mut(4)).for_each(|(p, d)| d.copy_from_slice(&[p[0], p[1], p[2], 255])),
+        GrayscaleAlpha => src.chunks_exact(2).zip(dst.chunks_exact_mut(4)).for_each(|(p, d)| d.copy_from_slice(&[p[0], p[0], p[0], p[1]])),
+        Grayscale => src.iter().zip(dst.chunks_exact_mut(4)).for_each(|(&g, d)| d.copy_from_slice(&[g, g, g, 255])),
         Indexed => return None, // impossible après normalize_to_color8
-    })
+    }
+    Some(())
+}
+
+fn to_rgba(buf: &[u8], ct: png::ColorType) -> Option<Vec<u8>> {
+    let px = match ct {
+        png::ColorType::Rgba => return Some(buf.to_vec()),
+        png::ColorType::Rgb => buf.len() / 3,
+        png::ColorType::GrayscaleAlpha => buf.len() / 2,
+        png::ColorType::Grayscale => buf.len(),
+        png::ColorType::Indexed => return None,
+    };
+    let mut out = vec![0u8; px * 4];
+    rgba_into(buf, ct, &mut out)?;
+    Some(out)
 }
 
 #[cfg(test)]
@@ -262,5 +312,23 @@ mod tests {
             assert!(s.frame(i).is_some(), "image {i} manquante");
         }
         assert!(s.bytes() < 10 * 1024 * 1024, "{} octets", s.bytes());
+    }
+
+    #[test]
+    fn decodage_par_bandes_identique() {
+        // la lecture par bandes donne exactement les mêmes images que le décodage complet
+        let p = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../skins/default/textures/body.png");
+        let bandes = Sheet::load(&p, 256, 256, 32).unwrap();
+        let mut dec = png::Decoder::new(BufReader::new(File::open(&p).unwrap()));
+        dec.set_transformations(png::Transformations::normalize_to_color8());
+        let mut r = dec.read_info().unwrap();
+        let mut buf = vec![0u8; r.output_buffer_size().unwrap()];
+        let info = r.next_frame(&mut buf).unwrap();
+        let rgba = to_rgba(&buf[..info.buffer_size()], info.color_type).unwrap();
+        let complet = Sheet::from_rgba(info.width, info.height, &rgba, 256, 256, 32).unwrap();
+        assert_eq!(bandes.frames.len(), complet.frames.len());
+        for (a, b) in bandes.frames.iter().zip(&complet.frames) {
+            assert_eq!(a.as_ref().map(|f| (&f.rgba, &f.mask, f.ox, f.oy)), b.as_ref().map(|f| (&f.rgba, &f.mask, f.ox, f.oy)));
+        }
     }
 }

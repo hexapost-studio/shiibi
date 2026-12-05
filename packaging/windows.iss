@@ -1,13 +1,13 @@
 ; Installateur Windows de shiibi (Inno Setup 6).
 ;
-;   iscc /DVERSION=0.1.0 /DSRC=dist\windows packaging\windows.iss
+;   iscc /DVERSION=0.3.0 /DSRC=dist\windows packaging\windows.iss
 ;
 ; Installation pour l'utilisateur seul (pas de droits administrateur), dans
 ; %LOCALAPPDATA%\Programs\shiibi, avec un raccourci dans le menu Démarrer.
 ; Le lancement au démarrage se règle ensuite dans le menu de l'icône (case à cocher).
 
 #ifndef VERSION
-  #define VERSION "0.1.0"
+  #define VERSION "0.3.0"
 #endif
 #ifndef SRC
   #define SRC "..\dist\windows"
