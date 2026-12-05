@@ -26,7 +26,7 @@ jobs:
       - run: cargo test --workspace
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -76,8 +76,7 @@ jobs:
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
           $g = [System.Drawing.Graphics]::FromImage($bmp)
-          $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
-          $g.CopyFromScreen($b.X, $b.Y, 0, 0, $b.Size, $op)
+          $g.CopyFromScreen($b.X, $b.Y, 0, 0, $b.Size)
           $bmp.Save("dist\capture-windows.png")
           if ($p.HasExited) { Write-Error "shiibi s'est arrêté (code $($p.ExitCode))"; exit 1 }
           Stop-Process -Id $p.Id
