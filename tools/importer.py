@@ -299,6 +299,8 @@ def main():
     print(f"skin « {args.name} » écrit dans {args.dst}")
     print("\n".join(report) if report else "  toutes les poses attendues sont présentes")
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "apercus.py"), args.dst, sid, os.path.join(args.dst, "apercus")], check=False)
+    # contrôle final : aucune image coupée par le bord de sa case (voir tools/verifier_skins.py)
+    subprocess.run([sys.executable, os.path.join(ROOT, "tools", "verifier_skins.py"), args.dst], check=False)
 
 
 if __name__ == "__main__":

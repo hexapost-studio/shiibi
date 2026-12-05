@@ -24,6 +24,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
+      - name: aucune image de skin coupée par le bord de sa case
+        run: |
+          python3 -m pip install --quiet pillow
+          python3 tools/verifier_skins.py
 
   macos:
     runs-on: macos-latest

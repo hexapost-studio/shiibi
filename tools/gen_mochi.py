@@ -19,6 +19,8 @@ Sorties (dans skins/default/) :
 Usage : python3 tools/gen_mochi.py   (Pillow requis)
 """
 import math
+import subprocess
+import sys
 import os
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 
@@ -52,26 +54,53 @@ def box(cx, cy, rx, ry):
     return [P(cx - rx), P(cy - ry), P(cx + rx), P(cy + ry)]
 
 
-class Canvas:
-    """Image de travail ; chaque pièce est dessinée sur son calque puis ombrée dans sa forme."""
+class _Decale:
+    """ImageDraw dont toutes les coordonnées sont décalées (marge de dessin autour de la case)."""
 
-    def __init__(self, w_pt, h_pt):
-        self.img = Image.new("RGBA", (int(P(w_pt)), int(P(h_pt))), (0, 0, 0, 0))
+    def __init__(self, d, o):
+        self.d, self.o = d, o
+
+    def __getattr__(self, name):
+        f = getattr(self.d, name)
+
+        def g(xy, *a, **k):
+            o = self.o
+            if xy and isinstance(xy[0], (tuple, list)):
+                xy = [(p[0] + o, p[1] + o) for p in xy]
+            else:
+                xy = [v + o for v in xy]
+            return f(xy, *a, **k)
+        return g
+
+
+class Canvas:
+    """Image de travail ; chaque pièce est dessinée sur son calque puis ombrée dans sa forme.
+
+    pad_pt : marge de dessin autour de la case. Rien n'est coupé au dessin ; c'est cadrer()
+    qui ramène ensuite l'image dans la case, sans rien perdre."""
+
+    def __init__(self, w_pt, h_pt, pad_pt=0):
+        self.o = P(pad_pt)
+        self.img = Image.new("RGBA", (int(P(w_pt + 2 * pad_pt)), int(P(h_pt + 2 * pad_pt))), (0, 0, 0, 0))
+
+    def _d(self, im):
+        d = ImageDraw.Draw(im)
+        return _Decale(d, self.o) if self.o else d
 
     def part(self, draw_base, shades=(), lines=None, rotate=None):
         layer = Image.new("RGBA", self.img.size, (0, 0, 0, 0))
-        draw_base(ImageDraw.Draw(layer))
+        draw_base(self._d(layer))
         alpha = layer.getchannel("A")
         for shade in shades:
             tmp = Image.new("RGBA", self.img.size, (0, 0, 0, 0))
-            shade(ImageDraw.Draw(tmp))
+            shade(self._d(tmp))
             mask = ImageChops.multiply(alpha, tmp.getchannel("A"))
             layer.paste(tmp, (0, 0), mask)
         if lines:
-            lines(ImageDraw.Draw(layer))
+            lines(self._d(layer))
         if rotate:
             ang, cx, cy = rotate
-            layer = layer.rotate(ang, resample=Image.BICUBIC, center=(P(cx), P(cy)))
+            layer = layer.rotate(ang, resample=Image.BICUBIC, center=(P(cx) + self.o, P(cy) + self.o))
         self.img.alpha_composite(layer)
 
     def outline(self, width_pt=W_OUT):
@@ -89,9 +118,98 @@ class Canvas:
 
 # ----------------------------------------------------------------------------- corps
 
-def draw_body(pose):
-    """Dessine une image du corps (sans visage). Renvoie (image 256 px, ancre visage en points)."""
-    c = Canvas(CELL_PT, CELL_PT)
+PAD_PT = 16      # marge de dessin autour de la case (rien n'est coupé au dessin)
+MARGE_PT = 2     # marge minimale entre le dessin et le bord de la case
+FEET_PT = 124    # ligne de sol de la grille standard
+_LIFT = []       # décalage vertical commun à toutes les images (pt), mesuré sur la pose d'attente
+
+
+_K = []          # réduction commune à toutes les images du corps (mesurée par mesurer_k)
+
+
+def _bbox(img):
+    return img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()
+
+
+def _place(img, face, k, dx, dy, piv):
+    """p_case = piv + (p_dessin - pad + (dx, dy) - piv) * k (en px)."""
+    d, pad, cell = DENS, PAD_PT * DENS, CELL_PT * DENS
+    big = img.resize((max(1, round(img.width * k)), max(1, round(img.height * k))), Image.LANCZOS) if k < 1.0 else img
+    ox = piv[0] + (-pad + dx - piv[0]) * k
+    oy = piv[1] + (-pad + dy - piv[1]) * k
+    out = big.crop((-round(ox), -round(oy), -round(ox) + cell, -round(oy) + cell))  # hors image : transparent
+    if face:
+        face = (round((piv[0] + (face[0] * d + dx - piv[0]) * k) / d, 1),
+                round((piv[1] + (face[1] * d + dy - piv[1]) * k) / d, 1))
+    return out, face
+
+
+def cadrer(img, face, garder_bas=False, mesure=False):
+    """Ramène une image dessinée avec marge dans la case de 128 pt, sans rien couper.
+
+    1. Toutes les images montent du même décalage : la semelle de la pose d'attente se pose
+       sur la ligne de sol (y = 124 pt), comme pour les personnages importés.
+    2. Toutes les images sont réduites du même facteur (_K, le plus petit nécessaire sur
+       l'ensemble du corps), autour du milieu de la ligne de sol : la taille ne saute pas
+       d'une image à l'autre.
+    3. Une image qui dépasse encore en haut (saut, bras levés) descend si la place existe en
+       bas ; à gauche ou à droite, elle glisse vers l'intérieur.
+    garder_bas : image volontairement coupée en bas (coucou) : le bas n'est pas vérifié.
+    mesure=True : renvoie seulement la réduction dont cette image aurait besoin seule.
+    Renvoie (image de la case, ancre du visage transformée)."""
+    d, pad, cell, m = DENS, PAD_PT * DENS, CELL_PT * DENS, MARGE_PT * DENS
+    x0, y0, x1, y1 = _bbox(img)
+    lift = -_LIFT[0] * d if _LIFT else 0.0
+    piv = (cell / 2, FEET_PT * d)
+    bas_max = cell if garder_bas else cell - m
+
+    def fit(k):
+        # boîte après réduction autour de piv, puis glissements possibles
+        tr = lambda x, y: (piv[0] + (x - pad - piv[0]) * k, piv[1] + (y - pad + lift - piv[1]) * k)  # noqa: E731
+        (l, t), (r, b) = tr(x0, y0), tr(x1, y1)
+        dy = 0.0
+        if t < m:
+            dy = min(m - t, max(0.0, bas_max - b)) if not garder_bas else 0.0
+        dx = 0.0
+        if l < m:
+            dx = min(m - l, max(0.0, cell - m - r))
+        elif r > cell - m:
+            dx = -min(r - (cell - m), max(0.0, l - m))
+        ok = t + dy >= m - 0.5 and l + dx >= m - 0.5 and r + dx <= cell - m + 0.5
+        return ok, dx / k, dy / k
+
+    if mesure:
+        k = 1.0
+        while k > 0.7 and not fit(k)[0]:
+            k -= 0.005
+        return k
+    k = _K[0] if _K else 1.0
+    ok, dx, dy = fit(k)
+    while not ok and k > 0.7:
+        k -= 0.005
+        ok, dx, dy = fit(k)
+        if ok:
+            print(f"  ! cadrer : une image a dû être réduite à {k:.1%} (au lieu de {_K[0] if _K else 1:.1%})")
+    return _place(img, face, k, dx, dy + lift, piv)
+
+
+def face_k(img):
+    """Visage réduit du même facteur que le corps (_K), centré dans sa case."""
+    k = _K[0] if _K else 1.0
+    if k >= 1.0:
+        return img
+    small = img.resize((round(img.width * k), round(img.height * k)), Image.LANCZOS)
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    out.alpha_composite(small, ((img.width - small.width) // 2, (img.height - small.height) // 2))
+    return out
+
+
+def draw_body(pose, garder_bas=False, mesure=False):
+    """Dessine une image du corps (sans visage). Renvoie (image 256 px, ancre visage en points).
+    mesure=True : renvoie la réduction dont l'image aurait besoin pour tenir dans la case."""
+    if not _LIFT and pose:
+        attente, _ = draw_body({})
+    c = Canvas(CELL_PT, CELL_PT, PAD_PT)
     bob = pose.get("bob", 0.0)
     sq = pose.get("squash", 1.0)
     base = 124.0
@@ -244,7 +362,12 @@ def draw_body(pose):
         ox, oy = 5.0, hy + 10.0 - Y(100)
         ox, oy = ox * math.cos(a) - oy * math.sin(a), ox * math.sin(a) + oy * math.cos(a)
         face = (hx + ox, Y(100) + oy)
-    return img, (round(face[0], 1), round(face[1], 1))
+    if not _LIFT:
+        # première image dessinée (pose d'attente) : mesure de la semelle
+        bas = img.getchannel("A").point(lambda v: 255 if v > 8 else 0).getbbox()[3]
+        _LIFT.append(round((bas - PAD_PT * DENS) / DENS - FEET_PT, 2))
+        print(f"  cadrer : Mochi remonte de {_LIFT[0]} pt (semelle sur la ligne de sol)")
+    return cadrer(img, face, garder_bas, mesure)
 
 
 def walk_pose(i, n=8):
@@ -304,14 +427,14 @@ def special_frame(idx):
     cut = int(124 * DENS)
     if idx in (62, 63):
         # coucou : seuls la tête, les épaules et les mains dépassent du rebord (y = 124)
-        img, anchor = draw_body({"bob": 46 if idx == 62 else 43, "arms": "edge", "tilt": 3 if idx == 62 else 0})
+        img, anchor = draw_body({"bob": 46 if idx == 62 else 43, "arms": "edge", "tilt": 3 if idx == 62 else 0}, garder_bas=True)
         a = img.getchannel("A")
         a.paste(0, (0, cut, img.width, img.height))
         img.putalpha(a)
         return img, anchor
     # K.O. : allongé sur le dos, yeux fermés (visage peint dans l'image, pas de calque visage)
     img, (fx, fy) = draw_body({"arms": "side"})
-    face = draw_face("blink", 1)
+    face = face_k(draw_face("blink", 1))
     img.alpha_composite(face, (int((fx - FACE_W / 2) * DENS), int((fy - FACE_H / 2) * DENS)))
     img = img.rotate(90, resample=Image.BICUBIC, expand=False, center=(img.width / 2, img.height * 0.62))
     bb = img.getchannel("A").getbbox()
@@ -484,7 +607,7 @@ def draw_emote(name):
         k = int(name[-1])
         for i in range(k):
             s = 4 + i * 2.2
-            x, y = 7 + i * 7, 25 - i * 8
+            x, y = 7 + i * 7, 27 - i * 7.5  # la 3e lettre reste dans la case (marge 2 pt)
             d.line([P(x), P(y - s), P(x + s), P(y - s), P(x), P(y), P(x + s), P(y)], fill=(150, 170, 255, 255), width=int(P(1.8)))
     elif name == "sparkle":
         for (x, y, s) in ((14, 15, 9), (25, 7, 4.5), (24, 25, 3.5)):
@@ -570,6 +693,9 @@ def main():
     anchors = {}
     rows = (max(max(BODY), max(SPECIAL)) // COLS) + 1
     body = Image.new("RGBA", (cell * COLS, cell * rows), (0, 0, 0, 0))
+    # 1er passage : réduction commune la plus petite qui fait tenir chaque image dans sa case
+    _K.append(min(draw_body(pose, mesure=True) for pose in BODY.values()))
+    print(f"  cadrer : corps réduit à {_K[0]:.1%} (même facteur pour toutes les images)")
     frames = {idx: draw_body(pose) for idx, pose in BODY.items()}
     frames.update({idx: special_frame(idx) for idx in SPECIAL})
     for idx, (img, anchor) in sorted(frames.items()):
@@ -582,7 +708,7 @@ def main():
     face = Image.new("RGBA", (fw * len(GAZE), fh * len(EXPRESSIONS)), (0, 0, 0, 0))
     for r, expr in enumerate(EXPRESSIONS):
         for col, gx in enumerate(GAZE):
-            face.paste(draw_face(expr, gx), (col * fw, r * fh))
+            face.paste(face_k(draw_face(expr, gx)), (col * fw, r * fh))
     face.save(os.path.join(skin, "textures", "face.png"), optimize=True)
 
     em = Image.new("RGBA", (64 * len(EMOTES), 64), (0, 0, 0, 0))
@@ -641,6 +767,7 @@ quirk_loops = 2
     with open(os.path.join(skin, "template.toml"), "w", encoding="utf-8") as f:
         f.write(t)
     print("skin écrit dans", skin)
+    subprocess.run([sys.executable, os.path.join(root, "tools", "verifier_skins.py"), skin], check=False)
 
 
 if __name__ == "__main__":

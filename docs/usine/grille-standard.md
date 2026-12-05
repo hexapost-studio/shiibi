@@ -70,6 +70,7 @@ Un skin peut s'en passer : le moteur ne propose alors pas le comportement corres
 | quirk | 80 à 87 | jusqu'à 8 | 8 | oui | geste signature (voir [personnalite.md](personnalite.md)) |
 
 Le mur, le rebord et la fenêtre ne sont jamais dessinés : ce sont les vraies fenêtres du bureau.
+Aucune image ne doit toucher le bord de sa case : voir [images-et-effets.md](images-et-effets.md) (contrôlé par `tools/verifier_skins.py`).
 
 ### Ce que chaque personnage doit avoir pour être « complet »
 

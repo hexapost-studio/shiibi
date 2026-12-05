@@ -297,6 +297,11 @@ impl App {
         if let Some(p) = &self.presenter {
             let q = self.pet.squash();
             let pose = platform::Pose { sx: q.sx, sy: q.sy, dx: q.dx, pivot_y: self.pet.body.feet_y };
+            // l'étirement ne fait jamais sortir le dessin de la fenêtre (rien n'est coupé)
+            let bb = items.iter().flatten().fold((f64::MAX, f64::MAX, f64::MIN, f64::MIN), |b, it| {
+                (b.0.min(it.x), b.1.min(it.y), b.2.max(it.x + it.w), b.3.max(it.y + it.h))
+            });
+            let pose = if bb.0 < bb.2 { pose.fit(bb, self.size, self.size, 1.0) } else { pose };
             p.present(&items, !self.pet.facing_right, pose);
         }
         if let Some(s) = &mut self.stats {

@@ -440,7 +440,10 @@ impl Skin {
                 let idx = self.emote_cell.get(&(e.emote, e.frame)).or_else(|| self.emote_cell.get(&(e.emote, 0)));
                 idx.and_then(|&i| sh.frame(i).map(|f| (i, f))).map(|(i, f)| {
                     let ch = f.cell_h as f64 / d;
-                    let (cx, cy) = (ax + self.emote_offset.0, (ay + self.emote_offset.1).max(ch / 2.0));
+                    // la bulle reste entière dans la fenêtre (personnage collé au bord droit : escalade)
+                    let cw = f.cell_w as f64 / d;
+                    let cx = (ax + self.emote_offset.0).clamp(cw / 2.0, (self.size - cw / 2.0).max(cw / 2.0));
+                    let cy = (ay + self.emote_offset.1).max(ch / 2.0);
                     placed_centered(0x2_0000 | i as u32, f, d, cx, cy)
                 })
             }
