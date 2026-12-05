@@ -43,8 +43,9 @@ Tous les personnages sont originaux.
 | Windows 10 et 11 | [shiibi-windows-setup.exe](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-windows-setup.exe) ou [version portable](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-windows-portable.zip) | sans droits administrateur ; si SmartScreen s'affiche : Informations complémentaires → Exécuter quand même |
 | Linux (X11, ou Wayland via XWayland) | [shiibi-linux-x86_64.AppImage](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-linux-x86_64.AppImage) | `chmod +x` puis lancer ; icône de menu sous KDE, Xfce, Cinnamon, GNOME avec l'extension AppIndicator |
 
-L'icône de shiibi (barre des menus ou zone de notification) permet de choisir le personnage, de lancer shiibi
-à l'ouverture de session, d'ouvrir le dossier où ajouter ses propres personnages, de masquer ou quitter la mascotte.
+L'icône de shiibi (barre des menus ou zone de notification) permet de choisir le personnage, d'en créer un
+(atelier en ligne), d'ouvrir le dossier où déposer ses personnages (dossier ou `.zip`), de lancer shiibi à
+l'ouverture de session, de masquer ou quitter la mascotte.
 Réglages : `~/Library/Application Support/shiibi` (macOS), `%APPDATA%\shiibi` (Windows), `~/.config/shiibi` (Linux).
 
 ### Compiler soi-même
@@ -66,6 +67,13 @@ Mesurer la consommation (macOS) : Moniteur d'activité, processus `shiibi`, colo
 ou `top -pid $(pgrep shiibi) -stats pid,cpu,mem,idlew`.
 
 ## Créer son personnage
+
+**Sans coder : [l'atelier en ligne](https://hexapost-studio.github.io/shiibi/atelier.html).** Il écrit les prompts
+à coller dans une IA d'images (ou prend tes dessins), détoure et découpe les planches, montre chaque animation,
+puis te donne un `.zip`. Dans shiibi : **Personnage › Ouvrir le dossier de mes personnages**, dépose le `.zip`,
+puis **Actualiser la liste**. Même chose sur macOS, Windows et Linux.
+
+Pour les développeurs :
 
 Un personnage = un dossier : `template.toml` + `textures/body.png` (une case de 256 px par image, les pieds sur la même ligne).
 

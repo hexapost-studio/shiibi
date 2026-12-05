@@ -12,6 +12,8 @@ winit = "0.30"
 raw-window-handle = "0.6"
 serde = { version = "1", features = ["derive"] }
 toml = { version = "0.9", default-features = false, features = ["parse", "serde"] }
+# personnages livrés en .zip (atelier en ligne) : décompressés tout seuls dans le dossier perso
+zip = { version = "2", default-features = false, features = ["deflate"] }
 
 [target.'cfg(target_os = "macos")'.dependencies]
 objc2 = "0.6"

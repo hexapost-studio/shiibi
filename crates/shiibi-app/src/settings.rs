@@ -122,7 +122,10 @@ fn skin_name(dir: &Path) -> Option<String> {
 pub fn list_skins() -> Vec<SkinEntry> {
     let mut out: Vec<SkinEntry> = Vec::new();
     let mut roots: Vec<PathBuf> = bundled_roots().into_iter().filter(|r| r.is_dir()).take(1).collect();
-    roots.extend(user_skins_dir());
+    if let Some(d) = user_skins_dir() {
+        crate::install::unpack_zips(&d); // personnages déposés en .zip (atelier en ligne)
+        roots.push(d);
+    }
     for root in roots {
         let Ok(rd) = std::fs::read_dir(&root) else { continue };
         let mut dirs: Vec<PathBuf> = rd.flatten().map(|e| e.path()).filter(|p| p.join("template.toml").is_file()).collect();
@@ -150,6 +153,23 @@ pub fn relaunch() -> ! {
         }
     }
     std::process::exit(0);
+}
+
+/// Atelier en ligne pour créer un personnage (page du dépôt public).
+pub const ATELIER_URL: &str = "https://hexapost-studio.github.io/shiibi/atelier.html";
+
+/// Ouvre une adresse web dans le navigateur par défaut.
+pub fn open_url(url: &str) {
+    let r = if cfg!(target_os = "macos") {
+        std::process::Command::new("open").arg(url).spawn()
+    } else if cfg!(windows) {
+        std::process::Command::new("rundll32").args(["url.dll,FileProtocolHandler", url]).spawn()
+    } else {
+        std::process::Command::new("xdg-open").arg(url).spawn()
+    };
+    if let Err(e) = r {
+        eprintln!("shiibi : impossible d'ouvrir {url} : {e}");
+    }
 }
 
 /// Ouvre un dossier dans le gestionnaire de fichiers du système.

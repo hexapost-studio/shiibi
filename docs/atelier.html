@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelier shiibi · crée ton personnage</title>
+<meta name="description" content="Crée ton propre personnage shiibi dans le navigateur : prompts à copier, import des planches, aperçu animé, téléchargement prêt à installer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#2a2233;--soft:#6b6078;--paper:#fffaf3;--card:#fff;--pink:#ff8fb1;--mint:#8fe3cf;--sky:#a9c8ff;--lilac:#c9b4ff;--gold:#ffd56b;--r:20px}
+*{box-sizing:border-box}
+body{margin:0;font-family:"M PLUS Rounded 1c",system-ui,sans-serif;color:var(--ink);background:var(--paper);line-height:1.55}
+a{color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+header{padding:22px 0 30px;background:linear-gradient(180deg,#fff0f6,#f3ecff 70%,var(--paper))}
+nav{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font-weight:800;font-size:26px;text-decoration:none}.logo span{color:var(--pink)}
+h1{font-size:clamp(30px,4.6vw,48px);margin:26px 0 8px;line-height:1.1}
+h1 em{font-style:normal;background:linear-gradient(90deg,var(--pink),var(--lilac));-webkit-background-clip:text;background-clip:text;color:transparent}
+.lead{color:var(--soft);font-size:18px;max-width:46em;margin:0}
+.steps{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.steps a{text-decoration:none;font-weight:800;font-size:14px;background:#fff;border:2px solid var(--ink);border-radius:999px;padding:5px 12px}
+.card{background:var(--card);border:3px solid var(--ink);border-radius:var(--r);box-shadow:0 6px 0 var(--ink);padding:22px;margin:26px 0}
+.card h2{margin:0 0 6px;font-size:26px}
+.num{display:inline-flex;align-items:center;justify-content:center;line-height:1;font-size:18px;vertical-align:middle;width:36px;height:36px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;margin-right:8px;border:3px solid var(--ink)}
+.muted{color:var(--soft)}
+.row{display:flex;gap:16px;flex-wrap:wrap}
+.col{flex:1 1 300px;min-width:0}
+label{font-weight:700;display:block;margin:10px 0 4px}
+input[type=text],textarea,select{width:100%;font:inherit;border:2px solid #d9d0e3;border-radius:12px;padding:8px 10px;background:#fff}
+textarea{min-height:76px}
+.btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border-radius:999px;font:inherit;font-weight:800;border:3px solid var(--ink);background:#fff;box-shadow:0 4px 0 var(--ink);cursor:pointer;text-decoration:none}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+.btn.main{background:var(--pink);color:#fff}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.tabs button{font:inherit;font-weight:800;border:2px solid var(--ink);border-radius:999px;padding:6px 14px;background:#fff;cursor:pointer}
+.tabs button.on{background:var(--ink);color:#fff}
+.prompt{position:relative;background:#f7f3fb;border:2px dashed #d3c6e6;border-radius:14px;padding:12px 12px 12px;margin:10px 0;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;white-space:pre-wrap}
+.prompt .copy{position:absolute;top:8px;right:8px;font-family:"M PLUS Rounded 1c",sans-serif}
+.prompt h4{margin:0 0 6px;font-family:"M PLUS Rounded 1c",sans-serif;font-size:15px}
+.ex{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.ex img{width:100%;border-radius:10px;border:2px solid #e6deef;background:#fff}
+.drops{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:10px}
+.drop{border:3px dashed #cbbfe0;border-radius:16px;padding:12px;text-align:center;background:#fdfbff;cursor:pointer;min-height:120px;display:flex;flex-direction:column;justify-content:center;gap:4px;position:relative}
+.drop.hover{border-color:var(--pink);background:#fff3f7}
+.drop.ok{border-style:solid;border-color:#3aa98f;background:#f1fcf8}
+.drop.err{border-style:solid;border-color:#e2557f;background:#fff1f4}
+.drop b{font-size:15px}.drop small{color:var(--soft)}
+.drop input{display:none}
+.drop img.th{max-width:100%;max-height:70px;object-fit:contain;margin:4px auto 0}
+.poses{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pose{width:104px;border:2px solid #e6deef;border-radius:12px;padding:4px;background:#fff;text-align:center}
+.pose canvas{width:94px;height:94px;background:repeating-conic-gradient(#f3eef8 0 25%,#fff 0 50%) 0 0/14px 14px;border-radius:8px}
+.pose select{font-size:12px;padding:3px 4px;border-radius:8px}
+.sheet{border-top:2px solid #f0e9f6;padding-top:10px;margin-top:12px}
+.sheet h4{margin:0;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.sheet input[type=range]{vertical-align:middle;width:160px}
+.desk{position:relative;height:250px;border-radius:16px;overflow:hidden;border:3px solid var(--ink);background:linear-gradient(180deg,#dfe9ff,#f6efff)}
+.desk .bar{position:absolute;left:0;right:0;bottom:0;height:34px;background:rgba(255,255,255,.7);border-top:2px solid rgba(42,34,51,.15)}
+.desk canvas{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);width:128px;height:128px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chips button{font:inherit;font-size:13px;font-weight:700;border:2px solid #d9d0e3;border-radius:999px;padding:3px 10px;background:#fff;cursor:pointer}
+.chips button.on{border-color:var(--ink);background:var(--gold)}
+.chips button.miss{opacity:.45}
+.report{font-size:14px;margin-top:10px}
+.report li.bad{color:#c43d63}.report li.ok{color:#2c8a71}
+ol.howto li{margin:6px 0}
+code{background:#f3eef8;border-radius:6px;padding:1px 6px}
+.big{width:100%;border-radius:12px;border:2px solid #e6deef;background:repeating-conic-gradient(#f3eef8 0 25%,#fff 0 50%) 0 0/16px 16px;margin-top:8px}
+.warn{background:#fff5d6;border:2px solid #f2cf6b;border-radius:12px;padding:8px 12px;margin-top:10px;font-size:14px}
+footer{padding:30px 0 50px;color:var(--soft);font-size:14px}
+@media(max-width:700px){.ex{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <nav><a class="logo" href="index.html">shii<span>bi</span></a><a class="btn" href="index.html#installer">⬇ Installer shiibi</a></nav>
+    <h1>L'atelier : crée <em>ton</em> personnage</h1>
+    <p class="lead">Quatre étapes, tout se passe dans ce navigateur : rien n'est envoyé nulle part. À la fin, tu télécharges un fichier <code>.zip</code> que shiibi installe tout seul.</p>
+    <div class="steps"><a href="#modele">1 · Décris-le</a><a href="#planches">2 · Génère ou dessine</a><a href="#import">3 · Dépose tes images</a><a href="#finir">4 · Teste et télécharge</a></div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="card" id="modele">
+  <h2><span class="num">1</span>Décris ton personnage</h2>
+  <p class="muted">Kaze et Pip, les personnages livrés avec shiibi, ont été faits exactement comme ça. Prends-les comme modèles.</p>
+  <div class="row">
+    <div class="col">
+      <label for="nom">Nom</label>
+      <input type="text" id="nom" placeholder="Ex. : Luma" maxlength="40">
+      <label for="desc">À quoi il ressemble (en anglais, c'est mieux compris par les IA)</label>
+      <textarea id="desc" placeholder="Ex. : girl with short pink hair and a star clip, big blue eyes, oversized yellow raincoat, red rain boots, a tiny umbrella charm"></textarea>
+      <label for="caractere">Son caractère</label>
+      <select id="caractere">
+        <option value="vif">Vif et curieux : trotte beaucoup, dort tôt (comme Kaze)</option>
+        <option value="tranquille">Tranquille : s'assoit souvent, rêveur (comme Pip)</option>
+        <option value="serieux">Sérieux : marche d'un pas réglé, s'assoit rarement (comme Nora)</option>
+      </select>
+      <p class="muted" style="font-size:14px">Uniquement des personnages originaux, ou dont tu as les droits.</p>
+    </div>
+    <div class="col">
+      <div class="tabs" id="exTabs"><button class="on" data-ex="kaze">Exemple : Kaze</button><button data-ex="pip">Exemple : Pip</button></div>
+      <div class="ex" id="exImgs"></div>
+      <p class="muted" style="font-size:14px">De gauche à droite : la référence, puis les 3 planches (marche, chute, assise) que l'atelier sait découper.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="planches">
+  <h2><span class="num">2</span>Génère tes planches avec une IA… ou dessine-les</h2>
+  <div class="tabs" id="modeTabs"><button class="on" data-mode="ia">Avec une IA d'images</button><button data-mode="dessin">J'ai mes propres dessins</button></div>
+  <div id="mode-ia">
+    <ol class="howto">
+      <li>Ouvre l'IA d'images de ton choix (Gemini, ChatGPT, Copilot, Leonardo…). Beaucoup sont gratuites pour quelques images.</li>
+      <li>Colle le prompt <b>A</b> : tu obtiens la fiche de référence de ton perso. Recommence jusqu'à ce qu'il te plaise.</li>
+      <li>Pour <b>B1</b>, <b>B2</b> et <b>B3</b>, joins l'image de référence au message, puis colle le prompt. Demande un format large (21:9 ou 16:9).</li>
+      <li>Garde un <b>fond blanc uni</b> : l'atelier détoure tout seul. Les images ressemblent à celles de Kaze ci-dessus ? C'est gagné.</li>
+    </ol>
+    <div id="prompts"></div>
+  </div>
+  <div id="mode-dessin" hidden>
+    <p>Une image par état (une seule pose, ou plusieurs poses côte à côte de gauche à droite), sur fond transparent ou blanc uni. Le personnage regarde vers la <b>droite</b>. Seule l'attente est obligatoire ; les autres états manquants sont remplacés automatiquement.</p>
+  </div>
+</section>
+
+<section class="card" id="import">
+  <h2><span class="num">3</span>Dépose tes images</h2>
+  <p class="muted">Glisse-dépose ou clique sur une case. Chaque pose détectée apparaît dessous : tu peux changer son état ou l'ignorer, et régler la taille d'une planche si elle paraît plus grande ou plus petite que les autres.</p>
+  <div class="drops" id="drops"></div>
+  <label style="display:inline-flex;gap:8px;align-items:center;font-weight:700;margin-top:12px"><input type="checkbox" id="flip"> Mon personnage regarde vers la gauche (l'atelier le retourne)</label>
+  <div id="sheets"></div>
+</section>
+
+<section class="card" id="finir">
+  <h2><span class="num">4</span>Teste et télécharge</h2>
+  <div class="row">
+    <div class="col">
+      <div class="desk"><canvas id="anim" width="256" height="256"></canvas><div class="bar"></div></div>
+      <div class="chips" id="chips"></div>
+      <ul class="report" id="report"></ul>
+    </div>
+    <div class="col">
+      <button class="btn main" id="dl" disabled>⬇ Télécharger mon personnage (.zip)</button>
+      <ol class="howto">
+        <li>Dans shiibi, clique sur l'icône (barre des menus ou zone de notification), puis <b>Personnage › Ouvrir le dossier de mes personnages</b>.</li>
+        <li>Dépose le fichier <code>.zip</code> dans ce dossier, sans le décompresser.</li>
+        <li><b>Personnage › Actualiser la liste</b>, puis choisis ton personnage.</li>
+      </ol>
+      <p class="muted" style="font-size:14px">Marche pareil sur macOS, Windows et Linux.</p>
+      <details><summary><b>Voir la planche générée</b></summary><canvas class="big" id="sheetPrev"></canvas></details>
+    </div>
+  </div>
+</section>
+</main>
+<footer class="wrap">shiibi · <a href="index.html">accueil</a> · <a href="https://github.com/hexapost-studio/shiibi">code source</a> · l'atelier fonctionne hors ligne une fois la page chargée.</footer>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- grille standard
+// mêmes règles que tools/importer.py (docs/usine/grille-standard.md)
+const CELL = 256, DENS = 2, FEET = 124 * DENS, HEIGHT = 108 * DENS, MARGIN = 4 * DENS, COLS = 8;
+// état : [index, images, fps, boucle, en l'air, nom affiché]
+const STATES = {
+  idle: [0, 3, 4, false, false, "Attente"], walk: [8, 8, 10, true, false, "Marche"], sit: [16, 2, 0.5, true, false, "Assis"],
+  happy: [18, 3, 10, false, false, "Joie"], grab: [24, 4, 6, true, true, "Attrapé"], fall: [32, 2, 10, true, true, "Chute"],
+  land: [34, 3, 12, false, false, "Atterrissage"], jump: [37, 2, 10, false, true, "Saut"], sleep: [40, 3, 1, true, false, "Sommeil"],
+  petted: [48, 2, 3, true, false, "Caressé"], ledge: [50, 2, 3, true, false, "Assis au bord"], climb: [56, 4, 8, true, true, "Grimpe"],
+  hang: [60, 2, 3, true, true, "Suspendu"], peek: [62, 2, 2, false, false, "Coucou"], ko: [76, 1, 1, true, false, "K.O."],
+  quirk: [80, 8, 8, true, false, "Geste"],
+};
+const REQUIRED = ["idle", "walk", "sit", "happy", "grab", "fall", "land", "jump", "sleep", "petted"];
+const STAND_IN = { sleep: "sit", petted: "idle", happy: "idle", land: "idle", jump: "idle", fall: "grab" };
+const PERSONALITY = {
+  vif: { walk_speed: 58, sleep_after: 120, jump_speed: 500, mood: { walk: 0.5, sit: 0.1, happy: 0.15, quirk: 0.15, stay: 0.1 }, idle_secs: [1.2, 3.5], walk_secs: [3, 9], sit_secs: [4, 10], quirk_loops: 2 },
+  tranquille: { walk_speed: 40, sleep_after: 150, jump_speed: 460, mood: { walk: 0.35, sit: 0.3, happy: 0.1, quirk: 0.1, stay: 0.15 }, idle_secs: [2, 5], walk_secs: [3, 7], sit_secs: [6, 14], quirk_loops: 1 },
+  serieux: { walk_speed: 44, sleep_after: 240, jump_speed: 440, mood: { walk: 0.55, sit: 0.08, happy: 0.04, quirk: 0.15, stay: 0.18 }, idle_secs: [2, 5], walk_secs: [4, 10], sit_secs: [5, 12], quirk_loops: 1 },
+};
+
+// Planches « modèle » (comme Kaze et Pip) : lignes attendues et état de chaque pose
+const MODEL_SHEETS = [
+  { id: "B1", title: "B1 · marche, attente, joie", rows: [8, 6], map: [Array(8).fill("walk"), ["idle", "idle", "idle", "happy", "happy", "happy"]], scale: "ref" },
+  { id: "B2", title: "B2 · attrapé, chute, atterrissage, saut", rows: [6, 5], map: [["grab", "grab", "grab", "grab", "fall", "fall"], ["ko", "land", "land", "jump", "jump"]], scale: { pose: [1, 2] } },
+  { id: "B3", title: "B3 · assis, sommeil, caressé", rows: [4, 2], map: [["sit", "sit", "sleep", "sleep"], ["petted", "petted"]], scale: { pose: [0, 0] } },
+  { id: "Q", title: "Geste signature (facultatif, 7 ou 8 poses)", rows: [8], map: [Array(8).fill("quirk")], scale: "height", optional: true, loose: true },
+];
+
+// ---------------------------------------------------------------- prompts
+const STYLE = "Style: clean thick dark outline, two-tone cel shading, flat colors, cute anime chibi.";
+function bloc() {
+  const n = $("#nom").value.trim() || "MyChibi";
+  const d = $("#desc").value.trim() || "describe hair, eyes, outfit, shoes and one small accessory here";
+  return [n, `${n}: 2.5-head-tall chibi character, ${d}.`];
+}
+function prompts() {
+  const [n, b] = bloc();
+  const common = `Animation frames of the same chibi character as the reference image (${n}), empty hands. Side 3/4 view facing right in every frame. Every frame exactly the same scale and head size as the reference, feet on the same baseline except airborne frames. Each frame isolated with wide empty margins, nothing crosses between frames. ${STYLE.replace("Style: ", "")} Flat pure white #FFFFFF background, no ground shadow, no ground line, no text, no other characters, no hands of anyone else, no props, no motion lines. Two rows, left to right.`;
+  return [
+    ["A · Fiche de référence (16:9)", `Character reference sheet of ${b}\n${STYLE}\nThree full-body views side by side: front, side view facing right, back.\nNeutral standing pose, arms down, neutral expression with eyes open.\nEvery view exactly the same scale and height, feet on the same baseline.\nFlat pure white #FFFFFF background, no ground shadow, no text, no other characters, no props.`],
+    ["B1 · Marche, attente, joie (21:9, joindre la référence)", `${common}\nRow 1: 8 frames, one full walk cycle, contact, down, passing, up for each leg.\nRow 2: 3 frames calm breathing while standing (neutral, slightly lower, lowest), then 3 frames happy: small crouch, little hop with both arms up, landing with a big smile.`],
+    ["B2 · Attrapé, chute, atterrissage, saut (21:9, joindre la référence)", `${common}\nRow 1: 4 frames being lifted by the collar from above (holder not shown), legs dangling and swinging left, center, right, center, pouting; then 2 frames falling through the air, arms up.\nRow 2: 1 frame knocked out lying on the back, then 2 frames landing (squashed flat, standing again), then 2 frames jump (crouch, airborne with knees bent).`],
+    ["B3 · Assis, sommeil, caressé (21:9, joindre la référence)", `${common}\nRow 1: 2 frames sitting on the ground, legs forward, breathing in and out; then 2 frames asleep sitting, breathing in and out.\nRow 2: 2 frames leaning into an invisible head pat, eyes closed happily, shoulders raised.`],
+    ["Geste signature, facultatif (21:9, joindre la référence)", `${common.replace("Two rows, left to right.", "One single row of 8 frames, left to right, a seamless loop.")}\nThe character performs a short signature gesture that shows their personality (for example a little dance, a salute, a stretch), starting and ending in the neutral standing pose.`],
+  ];
+}
+function renderPrompts() {
+  const box = $("#prompts");
+  box.innerHTML = "";
+  for (const [t, p] of prompts()) {
+    const d = document.createElement("div");
+    d.className = "prompt";
+    d.innerHTML = `<h4></h4><button class="btn copy">Copier</button><div class="txt"></div>`;
+    d.querySelector("h4").textContent = t;
+    d.querySelector(".txt").textContent = p;
+    d.querySelector(".copy").onclick = async (e) => {
+      try { await navigator.clipboard.writeText(p); e.target.textContent = "Copié ✓"; } catch { e.target.textContent = "Sélectionne le texte"; }
+      setTimeout(() => (e.target.textContent = "Copier"), 1600);
+    };
+    box.appendChild(d);
+  }
+}
+
+// ---------------------------------------------------------------- outils image
+const $ = (s) => document.querySelector(s);
+function canvas(w, h) { const c = document.createElement("canvas"); c.width = Math.max(1, w); c.height = Math.max(1, h); return c; }
+function ctx(c) { return c.getContext("2d", { willReadFrequently: true }); }
+function loadFile(file) {
+  return new Promise((ok, ko) => {
+    const url = URL.createObjectURL(file);
+    const im = new Image();
+    im.onload = () => { const c = canvas(im.naturalWidth, im.naturalHeight); ctx(c).drawImage(im, 0, 0); URL.revokeObjectURL(url); ok(c); };
+    im.onerror = () => ko(new Error("image illisible"));
+    im.src = url;
+  });
+}
+
+// Efface les traits fins et droits (sol, mur, rebord) que les IA ajoutent parfois.
+function sansTraits(c) {
+  const W = c.width, H = c.height, k = ctx(c), id = k.getImageData(0, 0, W, H), p = id.data;
+  const L = Math.max(30, Math.round(70 * W / 3168)), m = Math.max(3, Math.round(5 * W / 3168));
+  const dark = new Uint8Array(W * H), sat = new Uint8Array(W * H);
+  for (let i = 0, j = 0; j < W * H; i += 4, j++) {
+    const r = p[i], g = p[i + 1], b = p[i + 2], mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    sat[j] = mx - mn < 60 ? 1 : 0;
+    dark[j] = (r + g + b) / 3 < 140 && sat[j] ? 1 : 0;
+  }
+  const mask = new Uint8Array(W * H);
+  // horizontaux
+  for (let y = m; y < H - m; y++) {
+    let s = -1;
+    for (let x = 0; x <= W; x++) {
+      const j = y * W + x;
+      const thin = x < W && dark[j] && !(dark[j - m * W] && dark[j + m * W]);
+      if (thin && s < 0) s = x;
+      if (!thin && s >= 0) { if (x - s >= L) for (let t = s; t < x; t++) mask[y * W + t] = 1; s = -1; }
+    }
+  }
+  // verticaux
+  for (let x = m; x < W - m; x++) {
+    let s = -1;
+    for (let y = 0; y <= H; y++) {
+      const j = y * W + x;
+      const thin = y < H && dark[j] && !(dark[j - m] && dark[j + m]);
+      if (thin && s < 0) s = y;
+      if (!thin && s >= 0) { if (y - s >= L) for (let t = s; t < y; t++) mask[t * W + x] = 1; s = -1; }
+    }
+  }
+  let n = 0;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let hit = 0;
+    for (let d = -3; d <= 3 && !hit; d++) {
+      if (y + d >= 0 && y + d < H && mask[(y + d) * W + x]) hit = 1;
+      if (x + d >= 0 && x + d < W && mask[y * W + x + d]) hit = 1;
+    }
+    const j = y * W + x;
+    if (hit && sat[j]) { p[j * 4] = p[j * 4 + 1] = p[j * 4 + 2] = 255; n++; }
+  }
+  if (n) k.putImageData(id, 0, 0);
+  return c;
+}
+
+// Détourage : remplissage du fond depuis les bords (comme tools/importer.py).
+function detourer(c, tol) {
+  const W = c.width, H = c.height, k = ctx(c), id = k.getImageData(0, 0, W, H), p = id.data;
+  let minA = 255;
+  for (let i = 3; i < p.length; i += 4 * 97) minA = Math.min(minA, p[i]);
+  if (minA < 250) return c; // déjà transparent
+  const bg = new Uint8Array(W * H), q = new Int32Array(W * H);
+  const seeds = [];
+  for (const fx of [0, .25, .5, .75, 1]) for (const fy of [0, 1]) seeds.push([Math.min(W - 1, Math.round(fx * (W - 1))), fy * (H - 1)]);
+  for (const fx of [0, 1]) for (const fy of [.25, .5, .75]) seeds.push([fx * (W - 1), Math.round(fy * (H - 1))]);
+  for (let x = 0; x < W; x += 16) { seeds.push([x, 0]); seeds.push([x, H - 1]); }
+  for (let y = 0; y < H; y += 16) { seeds.push([0, y]); seeds.push([W - 1, y]); }
+  for (const [sx, sy] of seeds) {
+    const s0 = sy * W + sx;
+    if (bg[s0]) continue;
+    const r0 = p[s0 * 4], g0 = p[s0 * 4 + 1], b0 = p[s0 * 4 + 2];
+    if ((r0 + g0 + b0) / 3 < 150) continue; // pas un fond clair : on ne part pas de là
+    let h = 0, t = 0;
+    q[t++] = s0; bg[s0] = 1;
+    while (h < t) {
+      const j = q[h++], x = j % W, y = (j - x) / W;
+      const nb = [x > 0 ? j - 1 : -1, x < W - 1 ? j + 1 : -1, y > 0 ? j - W : -1, y < H - 1 ? j + W : -1];
+      for (const n of nb) {
+        if (n < 0 || bg[n]) continue;
+        const d = Math.abs(p[n * 4] - r0) + Math.abs(p[n * 4 + 1] - g0) + Math.abs(p[n * 4 + 2] - b0);
+        if (d <= tol) { bg[n] = 1; q[t++] = n; }
+      }
+    }
+  }
+  // resserre d'un pixel (pas de liseré blanc), puis adoucit le bord
+  const a = new Uint8Array(W * H);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let keep = 1;
+    for (let dy = -1; dy <= 1 && keep; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = y + dy, xx = x + dx;
+      if (yy < 0 || yy >= H || xx < 0 || xx >= W || bg[yy * W + xx]) { keep = 0; break; }
+    }
+    a[y * W + x] = keep ? 255 : 0;
+  }
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let s = 0, n = 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const yy = y + dy, xx = x + dx;
+      if (yy >= 0 && yy < H && xx >= 0 && xx < W) { s += a[yy * W + xx]; n++; }
+    }
+    p[(y * W + x) * 4 + 3] = Math.round(s / n);
+  }
+  k.putImageData(id, 0, 0);
+  return c;
+}
+
+function alphaOf(c) {
+  const d = ctx(c).getImageData(0, 0, c.width, c.height).data, a = new Uint8Array(c.width * c.height);
+  for (let i = 0; i < a.length; i++) a[i] = d[i * 4 + 3];
+  return a;
+}
+function bbox(c, thr = 40) {
+  const W = c.width, H = c.height, a = alphaOf(c);
+  let x0 = W, y0 = H, x1 = -1, y1 = -1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > thr) { if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; if (y > y1) y1 = y; }
+  return x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1];
+}
+function crop(c, x0, y0, x1, y1) { const o = canvas(x1 - x0, y1 - y0); ctx(o).drawImage(c, -x0, -y0); return o; }
+function trim(c) { const b = bbox(c); return b ? crop(c, ...b) : null; }
+
+// lignes de poses (bandes horizontales séparées par du vide)
+function rowsOf(c) {
+  const W = c.width, H = c.height, a = alphaOf(c), minH = Math.max(20, 50 * H / 1344);
+  const runs = [];
+  let s = -1;
+  for (let y = 0; y <= H; y++) {
+    let f = false;
+    if (y < H) for (let x = 0; x < W; x++) if (a[y * W + x] > 40) { f = true; break; }
+    if (f && s < 0) s = y;
+    if (!f && s >= 0) { if (y - s > minH) runs.push([s, y]); s = -1; }
+  }
+  return runs.map(([y0, y1]) => crop(c, 0, y0, W, y1));
+}
+
+// n poses à peu près régulières, qui peuvent se toucher (queue, accessoire)
+function splitN(c, n) {
+  const W = c.width, H = c.height, a = alphaOf(c), col = new Int32Array(W);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 40) col[x]++;
+  const pas = W / n, blocs = [];
+  let s = -1;
+  for (let x = 0; x <= W; x++) { const f = x < W && col[x] > 0; if (f && s < 0) s = x; if (!f && s >= 0) { blocs.push([s, x]); s = -1; } }
+  const couper = ([x0, x1]) => {
+    if (x1 - x0 <= pas * 1.4) return [[x0, x1]];
+    let m = -1, best = Infinity;
+    for (let x = x0 + Math.floor(pas * 0.4); x < x1 - Math.floor(pas * 0.4); x++) if (col[x] < best) { best = col[x]; m = x; }
+    return m < 0 ? [[x0, x1]] : [...couper([x0, m]), ...couper([m + 1, x1])];
+  };
+  const all = blocs.flatMap(couper).filter(([x0, x1]) => { let t = 0; for (let x = x0; x < x1; x++) t += col[x]; return t > 30; });
+  const groups = Array.from({ length: n }, () => []);
+  for (const b of all) groups[Math.min(n - 1, Math.floor((b[0] + b[1]) / 2 / pas))].push(b);
+  const out = [];
+  for (const g of groups) {
+    if (!g.length) continue;
+    const x0 = Math.min(...g.map((b) => b[0])), x1 = Math.max(...g.map((b) => b[1]));
+    const p = canvas(x1 - x0, H), k = ctx(p);
+    for (const [b0, b1] of g) k.drawImage(c, b0, 0, b1 - b0, H, b0 - x0, 0, b1 - b0, H);
+    const t = trim(p);
+    if (t && t.width * t.height > 400) out.push(t);
+  }
+  return out;
+}
+// découpe d'une ligne en n poses : d'abord par colonnes vides, sinon (poses collées) régulièrement
+function splitRow(c, n) {
+  const g = splitGaps(c);
+  if (g.length === n) return g;
+  const r = splitN(c, n);
+  return Math.abs(r.length - n) < Math.abs(g.length - n) ? r : g;
+}
+// poses séparées par des colonnes vides (images « par état »)
+function splitGaps(c) {
+  const W = c.width, H = c.height, a = alphaOf(c), col = new Int32Array(W), gap = 6;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (a[y * W + x] > 40) col[x]++;
+  const runs = [];
+  let s = -1, g = 0;
+  for (let x = 0; x < W + gap + 1; x++) {
+    const f = x < W && col[x] > 0;
+    if (f) { if (s < 0) s = x; g = 0; } else if (s >= 0) { g++; if (g > gap) { runs.push([s, x - g + 1]); s = -1; g = 0; } }
+  }
+  return runs.filter(([x0, x1]) => x1 - x0 > W * 0.02).map(([x0, x1]) => trim(crop(c, x0, 0, x1, H))).filter(Boolean);
+}
+// largeur du haut de la tête : étalon d'échelle entre planches
+function capWidth(c) {
+  const W = c.width, H = c.height, a = alphaOf(c);
+  let w = 0;
+  for (let y = Math.floor(H * 0.02); y < Math.floor(H * 0.2); y++) {
+    let x0 = -1, x1 = -1;
+    for (let x = 0; x < W; x++) if (a[y * W + x] > 80) { if (x0 < 0) x0 = x; x1 = x; }
+    if (x0 >= 0) w = Math.max(w, x1 - x0);
+  }
+  return w || W;
+}
+
+// ---------------------------------------------------------------- état de l'atelier
+let mode = "ia";
+const sheets = {}; // id -> { title, poses: [{c, state}], k, auto, error }
+function dropList() {
+  if (mode === "ia") return MODEL_SHEETS.map((s) => ({ id: s.id, title: s.title, optional: !!s.optional }));
+  return Object.entries(STATES).map(([st, v]) => ({ id: "st-" + st, title: v[5] + (st === "idle" ? " (obligatoire)" : ""), optional: st !== "idle" }));
+}
+function renderDrops() {
+  const box = $("#drops");
+  box.innerHTML = "";
+  for (const d of dropList()) {
+    const el = document.createElement("label");
+    el.className = "drop" + (sheets[d.id] ? (sheets[d.id].error ? " err" : " ok") : "");
+    el.innerHTML = `<b></b><small></small><input type="file" accept="image/*">`;
+    el.querySelector("b").textContent = d.title;
+    const sh = sheets[d.id];
+    el.querySelector("small").textContent = sh ? (sh.error || `${sh.poses.length} pose(s) trouvée(s)`) : (d.optional ? "facultatif · PNG, JPG, WebP" : "PNG, JPG, WebP");
+    if (sh && sh.thumb) { const im = document.createElement("img"); im.className = "th"; im.src = sh.thumb; el.appendChild(im); }
+    const take = (f) => f && f.type.startsWith("image/") && ingest(d.id, d.title, f);
+    el.querySelector("input").onchange = (e) => take(e.target.files[0]);
+    el.ondragover = (e) => { e.preventDefault(); el.classList.add("hover"); };
+    el.ondragleave = () => el.classList.remove("hover");
+    el.ondrop = (e) => { e.preventDefault(); el.classList.remove("hover"); take(e.dataTransfer.files[0]); };
+    box.appendChild(el);
+  }
+}
+
+async function ingest(id, title, file) {
+  const sh = (sheets[id] = { title, poses: [], k: 1, auto: 1, error: null, thumb: null });
+  renderDrops();
+  $("#drops").querySelectorAll(".drop small")[dropList().findIndex((d) => d.id === id)].textContent = "Découpage en cours…";
+  await new Promise((r) => setTimeout(r, 30));
+  try {
+    let c = await loadFile(file);
+    // les très grandes images sont réduites (plus rapide, même résultat)
+    if (c.width > 3400) { const s = 3400 / c.width, r = canvas(c.width * s, c.height * s); ctx(r).drawImage(c, 0, 0, r.width, r.height); c = r; }
+    sh.thumb = c.toDataURL("image/jpeg", 0.6);
+    detourer(sansTraits(c), 40);
+    if (id.startsWith("st-")) {
+      const st = id.slice(3);
+      sh.poses = splitGaps(c).map((p) => ({ c: p, state: st }));
+      if (!sh.poses.length) throw new Error("aucune pose trouvée : fond uni ?");
+    } else {
+      const spec = MODEL_SHEETS.find((s) => s.id === id);
+      let rows = rowsOf(c);
+      let groups;
+      if (spec.loose) {
+        const n = spec.rows[0];
+        const all = splitGaps(c);
+        groups = [all.length >= 5 ? all : splitN(c, n)];
+      } else if (rows.length === spec.rows.length) {
+        groups = rows.map((r, i) => splitRow(r, spec.rows[i]));
+      } else if (rows.length === 1) {
+        const all = splitRow(rows[0], spec.rows.reduce((a, b) => a + b, 0));
+        groups = [];
+        let i = 0;
+        for (const n of spec.rows) { groups.push(all.slice(i, i + n)); i += n; }
+      } else {
+        throw new Error(`${rows.length} ligne(s) de poses trouvée(s), ${spec.rows.length} attendue(s) : vérifie la planche ou passe au mode « mes propres dessins »`);
+      }
+      sh.poses = [];
+      groups.forEach((g, r) => g.forEach((p, i) => sh.poses.push({ c: p, state: (spec.map[r] || [])[i] || "ignore", row: r, i })));
+      const expected = spec.rows.reduce((a, b) => a + b, 0);
+      if (!spec.loose && sh.poses.length !== expected) sh.warn = `${sh.poses.length} poses trouvées sur ${expected} : vérifie les états ci-dessous.`;
+    }
+  } catch (e) {
+    sh.error = e.message;
+  }
+  autoScales();
+  renderDrops();
+  renderSheets();
+  build();
+}
+
+// échelle de chaque planche par rapport à l'attente (même principe que tools/assembler_depart.py)
+function autoScales() {
+  const idle = Object.values(sheets).flatMap((s) => s.poses).find((p) => p.state === "idle");
+  if (!idle) return;
+  const ref = capWidth(idle.c);
+  for (const [id, sh] of Object.entries(sheets)) {
+    if (!sh.poses.length || sh.manual) continue;
+    const spec = MODEL_SHEETS.find((s) => s.id === id);
+    let k = 1;
+    if (spec && spec.scale && spec.scale.pose) {
+      const [r, i] = spec.scale.pose;
+      const p = sh.poses.find((q) => q.row === r && q.i === i);
+      if (p) k = ref / capWidth(p.c);
+    } else if (spec && spec.scale === "height") {
+      const last = sh.poses[sh.poses.length - 1];
+      k = idle.c.height / last.c.height;
+    }
+    sh.auto = sh.k = Math.max(0.3, Math.min(3, k));
+  }
+}
+
+function renderSheets() {
+  const box = $("#sheets");
+  box.innerHTML = "";
+  for (const [id, sh] of Object.entries(sheets)) {
+    if (!sh.poses.length) continue;
+    const d = document.createElement("div");
+    d.className = "sheet";
+    d.innerHTML = `<h4><span></span><span class="muted" style="font-weight:700;font-size:14px">taille <input type="range" min="40" max="200" step="1"> <output></output></span></h4><div class="poses"></div>`;
+    d.querySelector("h4 span").textContent = sh.title;
+    const rg = d.querySelector("input"), out = d.querySelector("output");
+    rg.value = Math.round(sh.k * 100); out.textContent = rg.value + " %";
+    rg.oninput = () => { sh.k = rg.value / 100; sh.manual = true; out.textContent = rg.value + " %"; build(); };
+    if (sh.warn) { const w = document.createElement("div"); w.className = "warn"; w.textContent = sh.warn; d.appendChild(w); }
+    const ps = d.querySelector(".poses");
+    sh.poses.forEach((p) => {
+      const el = document.createElement("div");
+      el.className = "pose";
+      const cv = canvas(94 * 2, 94 * 2), k = ctx(cv), s = Math.min(cv.width / p.c.width, cv.height / p.c.height) * 0.92;
+      k.drawImage(p.c, (cv.width - p.c.width * s) / 2, (cv.height - p.c.height * s) / 2, p.c.width * s, p.c.height * s);
+      const sel = document.createElement("select");
+      sel.innerHTML = `<option value="ignore">— ignorer —</option>` + Object.entries(STATES).map(([s, v]) => `<option value="${s}">${v[5]}</option>`).join("");
+      sel.value = p.state;
+      sel.onchange = () => { p.state = sel.value; if (sel.value === "idle") autoScales(); build(); };
+      el.append(cv, sel);
+      ps.appendChild(el);
+    });
+    box.appendChild(d);
+  }
+}
+
+// ---------------------------------------------------------------- assemblage (tools/importer.py)
+let built = null;
+function place(pose, scale, air, flip, st) {
+  let w = Math.max(1, Math.round(pose.width * scale)), h = Math.max(1, Math.round(pose.height * scale));
+  const fit = Math.min(1, (CELL - 2 * MARGIN) / w, (FEET - MARGIN) / h);
+  w = Math.max(1, Math.floor(w * fit)); h = Math.max(1, Math.floor(h * fit));
+  let x = Math.floor((CELL - w) / 2) + 2 * DENS;
+  if (st === "climb") x = CELL - MARGIN - w;
+  x = Math.max(MARGIN, Math.min(CELL - MARGIN - w, x));
+  let y = FEET - h - (air ? 6 * DENS : 0);
+  if (st === "hang") y = 8 * DENS;
+  y = Math.max(MARGIN, y);
+  return { x, y, w, h, warn: fit < 1 };
+}
+
+function build() {
+  const all = Object.values(sheets).flatMap((sh) => sh.poses.map((p) => ({ ...p, k: sh.k })));
+  const by = {};
+  for (const p of all) if (p.state !== "ignore") (by[p.state] = by[p.state] || []).push(p);
+  const report = [];
+  if (!by.idle) {
+    built = null;
+    $("#dl").disabled = true;
+    $("#report").innerHTML = `<li class="bad">Il manque la pose d'attente : c'est elle qui fixe la taille du personnage.</li>`;
+    renderChips({});
+    return;
+  }
+  const flip = $("#flip").checked;
+  const ref = by.idle[0];
+  const scale = HEIGHT / (ref.c.height * ref.k);
+  const states = {}, anchors = {};
+  let maxIdx = 0;
+  const body = canvas(CELL * COLS, CELL * 11), kb = ctx(body);
+  for (const [st, [base, n, fps, loop, air, nom]] of Object.entries(STATES)) {
+    let src = by[st];
+    if (!src) continue;
+    if (src.length > n) { report.push(["bad", `${nom} : ${src.length} poses, les ${n} premières sont gardées`]); src = src.slice(0, n); }
+    const frames = [];
+    src.forEach((p, i) => {
+      const idx = base + i, r = place(p.c, scale * p.k, air, flip, st);
+      if (r.warn) report.push(["bad", `${nom} : une pose était trop grande, elle a été réduite (règle sa taille)`]);
+      const cx = (idx % COLS) * CELL, cy = Math.floor(idx / COLS) * CELL;
+      kb.save();
+      if (flip) { kb.translate(cx + r.x + r.w, cy + r.y); kb.scale(-1, 1); kb.drawImage(p.c, 0, 0, r.w, r.h); }
+      else kb.drawImage(p.c, cx + r.x, cy + r.y, r.w, r.h);
+      kb.restore();
+      frames.push(idx);
+      maxIdx = Math.max(maxIdx, idx);
+      anchors[idx] = [+((r.x + r.w / 2) / DENS).toFixed(1), +((r.y + r.h * 0.3) / DENS).toFixed(1)];
+    });
+    states[st] = [st === "idle" && frames.length === 3 ? [frames[0], frames[1], frames[2], frames[1]] : frames, fps, loop];
+  }
+  for (const st of REQUIRED) {
+    if (states[st]) continue;
+    const sub = STAND_IN[st];
+    const [, , fps, loop, , nom] = STATES[st];
+    if (sub && states[sub] && sub !== "idle") { states[st] = [states[sub][0].slice(-1), fps, loop]; report.push(["", `${nom} : absent, remplacé par ${STATES[sub][5].toLowerCase()}`]); }
+    else { states[st] = [[0], fps, loop]; report.push(["", `${nom} : absent, remplacé par l'attente`]); }
+  }
+  const rows = Math.floor(maxIdx / COLS) + 1;
+  const sheet = crop(body, 0, 0, CELL * COLS, CELL * rows);
+  // contrôle : aucune image coupée par le bord de sa case (comme tools/verifier_skins.py)
+  const a = alphaOf(sheet);
+  for (const idx of Object.keys(anchors).map(Number)) {
+    const cx = (idx % COLS) * CELL, cy = Math.floor(idx / COLS) * CELL;
+    let touch = false;
+    for (let t = 0; t < CELL && !touch; t++) {
+      const pts = [[cx + t, cy], [cx + t, cy + CELL - 1], [cx, cy + t], [cx + CELL - 1, cy + t]];
+      for (const [x, y] of pts) if (a[y * sheet.width + x] > 40) { touch = true; break; }
+    }
+    if (touch) report.push(["bad", `case ${idx} : touche le bord`]);
+  }
+  built = { sheet, states, anchors };
+  const have = Object.keys(by).filter((s) => STATES[s]);
+  report.unshift(["ok", `${have.length} état(s) dessiné(s) : ${have.map((s) => STATES[s][5]).join(", ")}`]);
+  $("#report").innerHTML = report.map(([c, t]) => `<li class="${c}">${t.replace(/</g, "&lt;")}</li>`).join("");
+  $("#dl").disabled = false;
+  const sp = $("#sheetPrev");
+  sp.width = sheet.width / 2; sp.height = sheet.height / 2;
+  ctx(sp).clearRect(0, 0, sp.width, sp.height);
+  ctx(sp).drawImage(sheet, 0, 0, sp.width, sp.height);
+  renderChips(states);
+}
+
+// ---------------------------------------------------------------- aperçu animé
+let playing = "idle", tick = 0, timer = null;
+function renderChips(states) {
+  const box = $("#chips");
+  box.innerHTML = "";
+  for (const [st, v] of Object.entries(STATES)) {
+    const b = document.createElement("button");
+    b.textContent = v[5];
+    if (!states[st]) b.className = "miss";
+    if (st === playing) b.classList.add("on");
+    b.onclick = () => { playing = st; tick = 0; renderChips(states); };
+    box.appendChild(b);
+  }
+  animate();
+}
+function animate() {
+  clearTimeout(timer);
+  const cv = $("#anim"), k = ctx(cv);
+  k.clearRect(0, 0, cv.width, cv.height);
+  if (!built) return;
+  const s = built.states[playing] || built.states.idle;
+  const frames = s[0], fps = s[1];
+  const idx = frames[tick % frames.length];
+  k.drawImage(built.sheet, (idx % COLS) * CELL, Math.floor(idx / COLS) * CELL, CELL, CELL, 0, 0, CELL, CELL);
+  tick++;
+  timer = setTimeout(animate, 1000 / Math.max(1, fps));
+}
+
+// ---------------------------------------------------------------- template.toml + zip
+function tomlv(v) {
+  if (typeof v === "boolean") return v ? "true" : "false";
+  if (typeof v === "number") return Number.isInteger(v) ? v + ".0" : String(v);
+  if (typeof v === "string") return JSON.stringify(v);
+  if (Array.isArray(v)) return "[" + v.map(tomlv).join(", ") + "]";
+  return "{ " + Object.entries(v).map(([k, x]) => `${k} = ${tomlv(x)}`).join(", ") + " }";
+}
+function slug(s) {
+  return (s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "")) || "mon-perso";
+}
+function template(name, id) {
+  const { states, anchors } = built;
+  const a0 = anchors[0] || [64, 50];
+  const t = [
+    `# Personnage « ${name} » créé avec l'atelier shiibi (https://hexapost-studio.github.io/shiibi/atelier.html)`,
+    "# Format standard des skins shiibi (schéma 1) : docs/usine/grille-standard.md", "schema = 1", "",
+    "[meta]", `id = ${tomlv(id)}`, `name = ${tomlv(name)}`, 'license = "usage personnel"', 'version = "0.1.0"', 'preview = "preview.png"', "",
+    "[render]", `density = ${DENS}`, "",
+    "[sheets.body]", 'file = "textures/body.png"', `cell = [${CELL}, ${CELL}]`, "",
+    "[sheets.emotes]", 'file = "textures/emotes.png"', "cell = [64, 64]", "",
+    "[body]", "feet_y = 124", "left = 36", "right = 94", "top = 16", "alpha_threshold = 32", "",
+    "[face]", "# visage dessiné sur le corps : pas de calque visage ; ces ancres placent les émotes",
+    `anchor_default = [${a0[0]}, ${a0[1]}]`,
+    "anchors = { " + Object.keys(anchors).map(Number).sort((x, y) => x - y).map((k) => `"${k}" = [${anchors[k][0]}, ${anchors[k][1]}]`).join(", ") + " }",
+    'expressions = ["neutral", "blink", "smile", "surprised", "puffed", "sad", "curious", "sleepy", "happy", "pout"]', "",
+    "[emotes]", "offset = [22.0, -30.0]",
+    "index = { heart = 0, anger = 1, sweat = 2, alert = 3, question = 4, zzz1 = 5, zzz2 = 6, zzz3 = 7, sparkle = 8, note = 9 }", "",
+  ];
+  for (const [st, [frames, fps, loop]] of Object.entries(states)) t.push(`[states.${st}]`, `frames = [${frames.join(", ")}]`, `fps = ${tomlv(fps)}`, `loop = ${loop}`, "");
+  t.push("[reactions]",
+    'sleep = { face = "blink", emote = "zzz" }', 'grab = { face = "surprised", emote = "sweat" }',
+    'grab_long = { face = "puffed", emote = "anger", after = 3.0 }', 'happy = { face = "happy", emote = "note" }',
+    'petted = { face = "happy", emote = "heart" }', 'woken = { face = "surprised", emote = "alert" }');
+  if (states.quirk) t.push('quirk = { face = "happy", emote = "sparkle", secs = 1.5 }');
+  t.push("");
+  const p = JSON.parse(JSON.stringify(PERSONALITY[$("#caractere").value]));
+  if (!states.quirk) { delete p.mood.quirk; delete p.quirk_loops; }
+  t.push("[personality]", ...Object.entries(p).map(([k, v]) => `${k} = ${tomlv(v)}`), "");
+  return t.join("\n");
+}
+const CRC = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b) { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; }
+function zip(files) { // [{name, data: Uint8Array}] : archive sans compression (les PNG le sont déjà)
+  const enc = new TextEncoder(), parts = [], central = [];
+  let off = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), crc = crc32(f.data), n = f.data.length;
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, 0, true); h.setUint16(12, 0x21, true); h.setUint32(14, crc, true); h.setUint32(18, n, true); h.setUint32(22, n, true);
+    h.setUint16(26, name.length, true); h.setUint16(28, 0, true);
+    parts.push(new Uint8Array(h.buffer), name, f.data);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, 0, true); c.setUint16(14, 0x21, true); c.setUint32(16, crc, true); c.setUint32(20, n, true); c.setUint32(24, n, true);
+    c.setUint16(28, name.length, true); c.setUint32(42, off, true);
+    central.push(new Uint8Array(c.buffer), name);
+    off += 30 + name.length + n;
+  }
+  const size = central.reduce((s, p) => s + p.length, 0);
+  const e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
+  e.setUint32(12, size, true); e.setUint32(16, off, true);
+  return new Blob([...parts, ...central, new Uint8Array(e.buffer)], { type: "application/zip" });
+}
+const png = (c) => new Promise((ok) => c.toBlob(async (b) => ok(new Uint8Array(await b.arrayBuffer())), "image/png"));
+
+$("#dl").onclick = async () => {
+  if (!built) return;
+  const name = $("#nom").value.trim() || "Mon perso", id = slug(name);
+  const prev = canvas(128, 128);
+  ctx(prev).drawImage(built.sheet, 0, 0, CELL, CELL, 0, 0, 128, 128);
+  const emo = await fetch("site/atelier/emotes.png").then((r) => r.arrayBuffer()).then((b) => new Uint8Array(b));
+  const enc = new TextEncoder();
+  const blob = zip([
+    { name: `${id}/template.toml`, data: enc.encode(template(name, id)) },
+    { name: `${id}/textures/body.png`, data: await png(built.sheet) },
+    { name: `${id}/textures/emotes.png`, data: emo },
+    { name: `${id}/preview.png`, data: await png(prev) },
+  ]);
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = id + ".zip";
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+};
+
+// ---------------------------------------------------------------- interface
+function showExample(p) {
+  $("#exImgs").innerHTML = ["A-reference", "B1-marche", "B2-chute", "B3-assise"].map((n) => `<a href="site/atelier/${p}-${n}.jpg" target="_blank"><img loading="lazy" src="site/atelier/${p}-${n}.jpg" alt="${p} ${n}"></a>`).join("");
+  document.querySelectorAll("#exTabs button").forEach((b) => b.classList.toggle("on", b.dataset.ex === p));
+}
+document.querySelectorAll("#exTabs button").forEach((b) => (b.onclick = () => showExample(b.dataset.ex)));
+document.querySelectorAll("#modeTabs button").forEach((b) => (b.onclick = () => {
+  mode = b.dataset.mode;
+  document.querySelectorAll("#modeTabs button").forEach((x) => x.classList.toggle("on", x === b));
+  $("#mode-ia").hidden = mode !== "ia";
+  $("#mode-dessin").hidden = mode !== "dessin";
+  for (const k of Object.keys(sheets)) delete sheets[k];
+  renderDrops(); renderSheets(); build();
+}));
+$("#nom").oninput = $("#desc").oninput = renderPrompts;
+$("#flip").onchange = build;
+showExample("kaze");
+renderPrompts();
+renderDrops();
+build();
+// tests de bout en bout : window.__atelier
+window.__atelier = { sheets, ingest, build: () => built, template, zip, png, slug };
+</script>
+</body>
+</html>

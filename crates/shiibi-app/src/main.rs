@@ -13,6 +13,7 @@
 // pas de fenêtre de console sous Windows (version publiée)
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
+mod install;
 mod platform;
 mod settings;
 mod skin;
@@ -552,6 +553,14 @@ impl ApplicationHandler<UserEvent> for App {
                     settings::open_folder(&d);
                 }
             }
+            UserEvent::Menu(MenuAction::CreateSkin) => {
+                // l'atelier en ligne : modèle, prompts, import des planches, téléchargement en .zip
+                settings::open_url(settings::ATELIER_URL);
+                if let Some(d) = settings::user_skins_dir() {
+                    settings::open_folder(&d);
+                }
+            }
+            UserEvent::Menu(MenuAction::RefreshSkins) => settings::relaunch(),
             UserEvent::Menu(MenuAction::Reset) => {
                 self.areas = platform::work_areas(event_loop);
                 self.drop_from_top();

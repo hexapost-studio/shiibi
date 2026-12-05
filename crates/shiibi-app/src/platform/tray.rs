@@ -29,11 +29,15 @@ fn build(spec: &MenuSpec) -> Option<Built> {
     // personnages installés (cochée : celui qui est affiché) et réglages
     let chars: Vec<CheckMenuItem> =
         spec.skins.iter().enumerate().map(|(i, n)| CheckMenuItem::new(n, true, i == spec.current, None)).collect();
-    let open_skins = MenuItem::new("Ajouter mes personnages…", true, None);
+    let create = MenuItem::new("Créer un personnage…", true, None);
+    let open_skins = MenuItem::new("Ouvrir le dossier de mes personnages", true, None);
+    let refresh = MenuItem::new("Actualiser la liste", true, None);
     let sep3 = PredefinedMenuItem::separator();
     let mut sub_items: Vec<&dyn IsMenuItem> = chars.iter().map(|c| c as &dyn IsMenuItem).collect();
     sub_items.push(&sep3);
+    sub_items.push(&create);
     sub_items.push(&open_skins);
+    sub_items.push(&refresh);
     let characters = Submenu::with_items("Personnage", true, &sub_items).ok()?;
     let login_label = if cfg!(target_os = "windows") { "Lancer au démarrage de Windows" } else { "Lancer à l'ouverture de session" };
     let login = CheckMenuItem::new(login_label, true, spec.login, None);
@@ -54,6 +58,8 @@ fn build(spec: &MenuSpec) -> Option<Built> {
         (quit.id().clone(), MenuAction::Quit),
         (login.id().clone(), MenuAction::ToggleLogin),
         (open_skins.id().clone(), MenuAction::OpenSkinsFolder),
+        (create.id().clone(), MenuAction::CreateSkin),
+        (refresh.id().clone(), MenuAction::RefreshSkins),
     ];
     ids.extend(chars.iter().enumerate().map(|(i, c)| (c.id().clone(), MenuAction::ChooseSkin(i))));
     Some(Built { menu, toggle, chars, ids })

@@ -127,7 +127,7 @@ footer a{color:#ffc2d6}
       <div class="links">
         <a href="#persos">Personnages</a>
         <a href="#installer">Installer</a>
-        <a href="#usine">Créer son perso</a>
+        <a href="atelier.html">Créer son perso</a>
         <a href="https://github.com/hexapost-studio/shiibi">GitHub</a>
       </div>
     </nav>
@@ -135,7 +135,7 @@ footer a{color:#ffc2d6}
       <div>
         <h1>Un petit chibi qui <em>vit sur ton bureau</em>.</h1>
         <p class="lead">shiibi fait marcher, dormir, sauter et bouder des mascottes chibi au-dessus de tes fenêtres.
-          Écrit en Rust, il ne réveille presque jamais ton processeur. Change de personnage en déposant un dossier de sprites.</p>
+          Écrit en Rust, il ne réveille presque jamais ton processeur. Crée ton personnage dans l'atelier en ligne, ou change-le en déposant un dossier.</p>
         <div class="cta">
           <a class="btn main" href="#installer">⬇ Installer</a>
           <a class="btn alt" href="https://github.com/hexapost-studio/shiibi">★ Voir le code</a>
@@ -223,14 +223,15 @@ cargo run --release -- --skin skins/kaze</pre>
     <div>
       <span class="tag" style="background:var(--lilac)">L'usine à chibis</span>
       <h2>Crée ton propre personnage</h2>
-      <p class="sub">Chaque perso suit la même grille : une case de 256 px par image, les pieds sur la même ligne.</p>
+      <p class="sub">Sans rien installer d'autre que shiibi, sans savoir coder : tout se fait dans l'atelier, dans ton navigateur.</p>
       <ol>
-        <li>Remplis une fiche dans <code>personnages/_modele/fiche.md</code> (nom, palette, signes distinctifs).</li>
-        <li>Dessine ou génère la référence, puis une planche par animation (gabarits dans <code>docs/usine/</code>).</li>
-        <li>Range tes sprites dans un dossier et passe-les à <code>tools/importer.py</code>.</li>
-        <li>Lance <code>cargo run --release -- --skin skins/ton-perso</code> et regarde-le vivre.</li>
+        <li><b>Décris-le</b> : l'atelier écrit pour toi les prompts à coller dans l'IA d'images de ton choix (ou utilise tes propres dessins). Kaze et Pip servent de modèles.</li>
+        <li><b>Dépose tes planches</b> : détourage, découpage des poses et mise à l'échelle sont automatiques.</li>
+        <li><b>Teste</b> chaque animation dans l'aperçu, puis télécharge ton perso en <code>.zip</code>.</li>
+        <li>Dans shiibi : <b>Personnage › Ouvrir le dossier de mes personnages</b>, dépose le <code>.zip</code>, puis <b>Actualiser la liste</b>.</li>
       </ol>
-      <p class="note">Merci de ne partager que des personnages originaux ou dont tu as les droits.</p>
+      <div class="cta"><a class="btn main" href="atelier.html">✨ Ouvrir l'atelier</a></div>
+      <p class="note">Merci de ne partager que des personnages originaux ou dont tu as les droits. Pour aller plus loin (outils en ligne de commande, grille complète) : <code>docs/usine/</code>.</p>
     </div>
 <pre>[meta]
 id = "kaze"

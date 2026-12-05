@@ -21,6 +21,10 @@ pub enum MenuAction {
     ChooseSkin(usize),
     ToggleLogin,
     OpenSkinsFolder,
+    /// Ouvrir l'atelier en ligne (créer un personnage) et le dossier où le déposer.
+    CreateSkin,
+    /// Relire le dossier des personnages (nouveaux dossiers ou .zip déposés).
+    RefreshSkins,
     Quit,
 }
 
