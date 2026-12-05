@@ -98,6 +98,8 @@ def main():
     centre(168, sous, f2, (110, 86, 140))
     out = im.convert("RGB")
     out.save(R / "apercus" / "couverture-kofi.png", optimize=True)
+    # aperçu réseaux sociaux 2:1 (Ko-fi : 600 x 300 conseillé) : zone centrale de la couverture
+    out.crop((450, 25, 1950, 775)).resize((1200, 600), Image.LANCZOS).save(R / "apercus" / "apercu-social-kofi.png", optimize=True)
 
     # maquette : comment Ko-fi l'affiche (bandeau ~ 4,3:1 sur ordinateur, avatar en bas à gauche)
     m = out.resize((1512, 504), Image.LANCZOS).convert("RGBA")
