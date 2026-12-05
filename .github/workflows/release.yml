@@ -1,0 +1,141 @@
+# Construit shiibi pour macOS, Windows et Linux.
+# - à chaque poussée sur main et à la demande : paquets en « artifacts » + captures d'écran de contrôle
+# - sur une étiquette v* (ex. v0.1.0) : en plus, une Release GitHub avec les trois installateurs,
+#   sous des noms fixes pour que les liens « latest/download/… » de la page restent valables.
+name: paquets
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  tests:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: shiibi.app + image disque
+        run: |
+          sh packaging/macos.sh
+          cp dist/shiibi-*-macos.dmg dist/shiibi-macos.dmg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiibi-macos
+          path: dist/shiibi-macos.dmg
+
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Compilation
+        run: cargo build --release -p shiibi
+      - name: Dossier à installer
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist\windows | Out-Null
+          Copy-Item target\release\shiibi.exe dist\windows\
+          Copy-Item LICENSE-* dist\windows\
+          robocopy skins dist\windows\skins /E /XD apercus /NFL /NDL /NJH /NJS
+          if ($LASTEXITCODE -ge 8) { exit 1 } else { exit 0 }
+      - name: Installateur (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          $version = (Select-String -Path Cargo.toml -Pattern '^version = "(.*)"').Matches[0].Groups[1].Value
+          & $iscc /DVERSION=$version /DSRC=..\dist\windows packaging\windows.iss
+          Compress-Archive -Path dist\windows\* -DestinationPath dist\shiibi-windows-portable.zip
+      - name: Capture de contrôle
+        shell: pwsh
+        run: |
+          $env:APPDATA = "$env:RUNNER_TEMP\appdata"
+          $p = Start-Process -FilePath dist\windows\shiibi.exe -PassThru
+          Start-Sleep -Seconds 10
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $op = [System.Drawing.CopyPixelOperation]::SourceCopy -bor [System.Drawing.CopyPixelOperation]::CaptureBlt
+          $g.CopyFromScreen($b.X, $b.Y, 0, 0, $b.Size, $op)
+          $bmp.Save("dist\capture-windows.png")
+          if ($p.HasExited) { Write-Error "shiibi s'est arrêté (code $($p.ExitCode))"; exit 1 }
+          Stop-Process -Id $p.Id
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiibi-windows
+          path: |
+            dist/shiibi-windows-setup.exe
+            dist/shiibi-windows-portable.zip
+            dist/capture-windows.png
+
+  linux:
+    runs-on: ubuntu-22.04 # glibc plus ancienne : l'AppImage tourne sur plus de distributions
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Outils
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q xvfb x11-apps imagemagick libxkbcommon-x11-0 libfuse2
+          curl -fsSL -o appimagetool https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+      - name: AppImage + archive
+        run: APPIMAGETOOL=$PWD/appimagetool sh packaging/linux.sh
+      - name: Capture de contrôle
+        run: |
+          Xvfb :9 -screen 0 1280x800x24 &
+          sleep 2
+          export DISPLAY=:9 HOME=$RUNNER_TEMP/home
+          mkdir -p "$HOME"
+          chmod +x dist/shiibi-linux-x86_64.AppImage
+          APPIMAGE_EXTRACT_AND_RUN=1 dist/shiibi-linux-x86_64.AppImage &
+          sleep 10
+          xwd -root -silent | convert xwd:- dist/capture-linux.png
+          kill %2 || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: shiibi-linux
+          path: |
+            dist/shiibi-linux-x86_64.AppImage
+            dist/shiibi-linux-x86_64.tar.gz
+            dist/capture-linux.png
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [tests, macos, windows, linux]
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: paquets
+          merge-multiple: true
+      - name: Release GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --title "shiibi $GITHUB_REF_NAME" \
+            --notes "Installateurs : macOS (.dmg), Windows (.exe), Linux (.AppImage). Voir le README pour la première ouverture." \
+            paquets/shiibi-macos.dmg paquets/shiibi-windows-setup.exe paquets/shiibi-windows-portable.zip \
+            paquets/shiibi-linux-x86_64.AppImage paquets/shiibi-linux-x86_64.tar.gz

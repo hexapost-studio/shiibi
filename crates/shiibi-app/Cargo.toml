@@ -21,3 +21,20 @@ objc2-quartz-core = "0.3"
 objc2-core-graphics = "0.3"
 objc2-core-foundation = "0.3"
 tray-icon = { version = "0.27", default-features = false }
+
+[target.'cfg(target_os = "windows")'.dependencies]
+tray-icon = { version = "0.27", default-features = false }
+windows-sys = { version = "0.59", features = [
+  "Win32_Foundation",
+  "Win32_Graphics_Gdi",
+  "Win32_UI_HiDpi",
+  "Win32_UI_WindowsAndMessaging",
+] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+# icône par D-Bus (StatusNotifierItem) : aucune dépendance à GTK
+tray-icon = { version = "0.27", default-features = false, features = ["ksni"] }
+x11rb = { version = "0.13", features = ["shape"] }
+
+[target.'cfg(target_os = "windows")'.build-dependencies]
+winresource = "0.1"

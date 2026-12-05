@@ -37,10 +37,19 @@ Tous les personnages sont originaux.
 
 ## Installer
 
-macOS d'abord (Windows au prochain jalon).
+| Système | Fichier | Première ouverture |
+|---|---|---|
+| macOS 11+ (Apple Silicon et Intel) | [shiibi-macos.dmg](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-macos.dmg) | glisser dans Applications ; si macOS bloque : Réglages Système → Confidentialité et sécurité → Ouvrir quand même |
+| Windows 10 et 11 | [shiibi-windows-setup.exe](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-windows-setup.exe) ou [version portable](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-windows-portable.zip) | sans droits administrateur ; si SmartScreen s'affiche : Informations complémentaires → Exécuter quand même |
+| Linux (X11, ou Wayland via XWayland) | [shiibi-linux-x86_64.AppImage](https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-linux-x86_64.AppImage) | `chmod +x` puis lancer ; icône de menu sous KDE, Xfce, Cinnamon, GNOME avec l'extension AppIndicator |
+
+L'icône de shiibi (barre des menus ou zone de notification) permet de choisir le personnage, de lancer shiibi
+à l'ouverture de session, d'ouvrir le dossier où ajouter ses propres personnages, de masquer ou quitter la mascotte.
+Réglages : `~/Library/Application Support/shiibi` (macOS), `%APPDATA%\shiibi` (Windows), `~/.config/shiibi` (Linux).
+
+### Compiler soi-même
 
 ```sh
-xcode-select --install                    # outils en ligne de commande
 curl https://sh.rustup.rs -sSf | sh       # Rust
 git clone https://github.com/hexapost-studio/shiibi
 cd shiibi
@@ -49,7 +58,11 @@ cargo run --release -- --skin skins/kaze  # ou un autre personnage
 cargo run --release -- --stats            # affiche réveils/s et images/s toutes les 10 s
 ```
 
-Mesurer la consommation : Moniteur d'activité, processus `shiibi`, colonnes % CPU, Mémoire et « Réveils inactifs » ;
+Paquets : `sh packaging/macos.sh` (.app + .dmg), `sh packaging/linux.sh` (AppImage + .tar.gz),
+`packaging/windows.iss` (installateur Inno Setup). La construction automatique (`.github/workflows/release.yml`)
+fait les trois à chaque étiquette `v*` et publie une Release.
+
+Mesurer la consommation (macOS) : Moniteur d'activité, processus `shiibi`, colonnes % CPU, Mémoire et « Réveils inactifs » ;
 ou `top -pid $(pgrep shiibi) -stats pid,cpu,mem,idlew`.
 
 ## Créer son personnage

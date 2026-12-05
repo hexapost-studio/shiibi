@@ -10,6 +10,9 @@
 //!
 //! Options : `--skin <dossier>`, `--stats` (réveils et images par seconde toutes les 10 s).
 
+// pas de fenêtre de console sous Windows (version publiée)
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
 mod platform;
 mod settings;
 mod skin;
@@ -150,6 +153,11 @@ impl App {
         let attrs = {
             use winit::platform::macos::WindowAttributesExtMacOS;
             attrs.with_has_shadow(false)
+        };
+        #[cfg(target_os = "windows")]
+        let attrs = {
+            use winit::platform::windows::WindowAttributesExtWindows;
+            attrs.with_skip_taskbar(true).with_no_redirection_bitmap(true)
         };
         let Ok(w) = event_loop.create_window(attrs) else {
             eprintln!("shiibi : impossible de créer la scène");
@@ -403,6 +411,11 @@ impl ApplicationHandler<UserEvent> for App {
         let attrs = {
             use winit::platform::macos::WindowAttributesExtMacOS;
             attrs.with_has_shadow(false)
+        };
+        #[cfg(target_os = "windows")]
+        let attrs = {
+            use winit::platform::windows::WindowAttributesExtWindows;
+            attrs.with_skip_taskbar(true).with_no_redirection_bitmap(true)
         };
         let window = match event_loop.create_window(attrs) {
             Ok(w) => w,

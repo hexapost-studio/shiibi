@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=shiibi
+Comment=Mascottes de bureau chibi
+Comment[en]=Chibi desktop pets
+Exec=shiibi
+Icon=shiibi
+Categories=Game;Amusement;
+Terminal=false

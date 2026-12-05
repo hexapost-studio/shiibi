@@ -83,6 +83,16 @@ h2{font-size:clamp(28px,3.6vw,40px);margin:0 0 8px;font-weight:800}
 .feat p{margin:0;color:var(--soft);font-size:15px}
 
 /* Installation */
+.dl{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:26px 0 34px}
+.dlcard{display:flex;flex-direction:column;gap:6px;padding:22px;border:3px solid var(--ink);border-radius:var(--r);background:#fff;color:var(--ink);text-decoration:none;box-shadow:0 6px 0 var(--ink);transition:transform .08s,box-shadow .08s}
+.dlcard b{font-size:22px}
+.dlcard span{font-size:14px;opacity:.75}
+.dlcard:hover{background:var(--pink);color:#fff}
+.dlcard:active{transform:translateY(5px);box-shadow:0 1px 0 var(--ink)}
+.dlcard.mine{outline:4px dashed var(--pink);outline-offset:4px}
+.step p{margin:0;font-size:15px;line-height:1.5}
+.src{margin-top:22px}
+.src summary{cursor:pointer;font-weight:800}
 .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;counter-reset:s}
 .step{min-width:0;background:var(--card);border:3px solid var(--ink);border-radius:var(--r);padding:20px;position:relative}
 .step:before{counter-increment:s;content:counter(s);position:absolute;top:-16px;left:18px;width:34px;height:34px;border-radius:50%;background:var(--pink);color:#fff;font-weight:800;display:grid;place-items:center;border:3px solid var(--ink)}
@@ -103,7 +113,7 @@ footer a{color:#ffc2d6}
 @media (max-width:860px){
   .hero-grid,.factory{grid-template-columns:1fr}
   .stats{grid-template-columns:repeat(2,1fr)}
-  .feats,.steps{grid-template-columns:1fr}
+  .feats,.steps,.dl{grid-template-columns:1fr}
 }
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
@@ -179,21 +189,32 @@ footer a{color:#ffc2d6}
 <section id="installer">
   <div class="wrap">
     <span class="tag" style="background:var(--sky)">Installer</span>
-    <h2>Sur ton Mac en trois commandes</h2>
-    <p class="sub">macOS d'abord. Windows arrive au prochain jalon.</p>
-    <div class="steps">
-      <div class="step"><h3>Installe Rust</h3>
-<pre>xcode-select --install
-curl https://sh.rustup.rs -sSf | sh</pre></div>
-      <div class="step"><h3>Récupère shiibi</h3>
-<pre>git clone https://github.com/hexapost-studio/shiibi
-cd shiibi</pre></div>
-      <div class="step"><h3>Lance ta mascotte</h3>
-<pre>cargo run --release
-# ou un autre perso :
-cargo run --release -- --skin skins/nora</pre></div>
+    <h2>Un clic, quel que soit ton ordinateur</h2>
+    <p class="sub">Télécharge, ouvre, ta mascotte tombe sur ton bureau. Pas de compte, rien à configurer.</p>
+    <div class="dl">
+      <a class="dlcard" id="dl-mac" href="https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-macos.dmg">
+        <b>🍎 macOS</b><span>.dmg · Apple Silicon et Intel · macOS 11+</span></a>
+      <a class="dlcard" id="dl-win" href="https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-windows-setup.exe">
+        <b>🪟 Windows</b><span>installateur .exe · Windows 10 et 11</span></a>
+      <a class="dlcard" id="dl-linux" href="https://github.com/hexapost-studio/shiibi/releases/latest/download/shiibi-linux-x86_64.AppImage">
+        <b>🐧 Linux</b><span>AppImage · un seul fichier, sans installation</span></a>
     </div>
-    <p class="note">L'icône dans la barre des menus permet de masquer, replacer ou quitter la mascotte. <code>--stats</code> affiche sa consommation toutes les 10 secondes.</p>
+    <div class="steps">
+      <div class="step"><h3>macOS</h3>
+        <p>Ouvre le .dmg et glisse shiibi dans Applications. Au premier lancement, macOS peut dire qu'il ne connaît pas le développeur : <b>Réglages Système → Confidentialité et sécurité → Ouvrir quand même</b>.</p></div>
+      <div class="step"><h3>Windows</h3>
+        <p>Lance l'installateur (aucun droit administrateur). Si SmartScreen s'affiche : <b>Informations complémentaires → Exécuter quand même</b>. Une version portable (.zip) existe aussi.</p></div>
+      <div class="step"><h3>Linux</h3>
+        <p>Rends le fichier exécutable puis lance-le : <code>chmod +x shiibi-*.AppImage</code>. L'icône de menu s'affiche sous KDE, Xfce, Cinnamon, et GNOME avec l'extension AppIndicator.</p></div>
+    </div>
+    <p class="note">L'icône de shiibi (barre des menus ou zone de notification) permet de choisir le personnage, de lancer shiibi au démarrage, d'ajouter tes propres personnages, de masquer ou quitter la mascotte.</p>
+    <details class="src"><summary>Compiler soi-même (développeurs)</summary>
+<pre>curl https://sh.rustup.rs -sSf | sh     # Rust
+git clone https://github.com/hexapost-studio/shiibi
+cd shiibi
+cargo run --release -- --skin skins/kaze</pre>
+      <p class="note">Paquets : <code>sh packaging/macos.sh</code>, <code>sh packaging/linux.sh</code>, et pour Windows <code>packaging/windows.iss</code> (Inno Setup).</p>
+    </details>
   </div>
 </section>
 
@@ -351,6 +372,10 @@ function demo(skin){
     if(Math.abs(vx)>40){dir=vx>0?1:-1;face();}
   });
 }
+</script>
+<script>
+(function(){var u=navigator.userAgent,id=/Mac/.test(u)?"dl-mac":/Win/.test(u)?"dl-win":/Linux|X11/.test(u)?"dl-linux":null;
+if(id){var e=document.getElementById(id);if(e){e.classList.add("mine");e.parentNode.insertBefore(e,e.parentNode.firstChild);}}})();
 </script>
 </body>
 </html>

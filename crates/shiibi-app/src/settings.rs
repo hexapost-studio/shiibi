@@ -10,6 +10,7 @@
 use std::path::{Path, PathBuf};
 
 /// Identifiant d'application (lancement automatique).
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 const APP_ID: &str = "studio.hexapost.shiibi";
 
 #[derive(Clone, Debug, Default, PartialEq)]
@@ -166,6 +167,14 @@ pub fn open_folder(dir: &Path) {
 
 // ------------------------------------------------------------- lancement automatique
 
+/// `reg.exe` sans fenêtre de console qui clignote (Windows).
+#[cfg(windows)]
+fn reg(args: &[&str]) -> std::io::Result<std::process::Output> {
+    use std::os::windows::process::CommandExt;
+    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+    std::process::Command::new("reg").args(args).creation_flags(CREATE_NO_WINDOW).output()
+}
+
 #[cfg(target_os = "macos")]
 fn login_file() -> Option<PathBuf> {
     home().map(|h| h.join(format!("Library/LaunchAgents/{APP_ID}.plist")))
@@ -180,9 +189,7 @@ fn login_file() -> Option<PathBuf> {
 pub fn launch_at_login() -> bool {
     #[cfg(windows)]
     {
-        std::process::Command::new("reg")
-            .args(["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "shiibi"])
-            .output()
+        reg(&["query", r"HKCU\Software\Microsoft\Windows\CurrentVersion\Run", "/v", "shiibi"])
             .map(|o| o.status.success())
             .unwrap_or(false)
     }
@@ -205,7 +212,7 @@ pub fn set_launch_at_login(on: bool) {
         let quoted = format!("\"{}\"", exe.display());
         let args: Vec<&str> =
             if on { vec!["add", key, "/v", "shiibi", "/t", "REG_SZ", "/d", &quoted, "/f"] } else { vec!["delete", key, "/v", "shiibi", "/f"] };
-        let _ = std::process::Command::new("reg").args(args).output();
+        let _ = reg(&args);
     }
     #[cfg(target_os = "macos")]
     {

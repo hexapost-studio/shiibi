@@ -11,6 +11,7 @@ cd "$(dirname "$0")/.."
 VERSION=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
 SIGN=${SHIIBI_SIGN:--}
 APP=dist/shiibi.app
+T=${CARGO_TARGET_DIR:-target}
 
 rustup target add aarch64-apple-darwin x86_64-apple-darwin >/dev/null
 cargo build --release -p shiibi --target aarch64-apple-darwin
@@ -18,7 +19,7 @@ cargo build --release -p shiibi --target x86_64-apple-darwin
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/skins"
 lipo -create -output "$APP/Contents/MacOS/shiibi" \
-  target/aarch64-apple-darwin/release/shiibi target/x86_64-apple-darwin/release/shiibi
+  "$T/aarch64-apple-darwin/release/shiibi" "$T/x86_64-apple-darwin/release/shiibi"
 
 # personnages livrés (sans les planches d'aperçu)
 for d in skins/*/; do

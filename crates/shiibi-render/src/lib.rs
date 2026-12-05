@@ -37,6 +37,17 @@ impl Frame {
         any.then_some(Self { w, h, rgba, mask })
     }
 
+    /// Image construite à partir de pixels RGBA droits (non prémultipliés).
+    pub fn from_rgba(w: u32, h: u32, rgba: Vec<u8>) -> Self {
+        assert_eq!(rgba.len(), (w * h * 4) as usize);
+        Self::from_cell(w, h, rgba, 1).unwrap_or(Self { w, h, rgba: vec![0; (w * h * 4) as usize], mask: vec![0; ((w * h) as usize).div_ceil(64)] })
+    }
+
+    /// Image d'une seule couleur (RGBA droit).
+    pub fn solid(w: u32, h: u32, rgba: [u8; 4]) -> Self {
+        Self::from_rgba(w, h, rgba.repeat((w * h) as usize))
+    }
+
     /// Le pixel (x, y) de l'image affichée est-il cliquable ?
     pub fn hit(&self, x: i64, y: i64, mirrored: bool) -> bool {
         if x < 0 || y < 0 || x >= self.w as i64 || y >= self.h as i64 {
