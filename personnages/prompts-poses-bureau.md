@@ -59,3 +59,11 @@ salute, holds it for two frames, then lowers it and relaxes with a tiny proud sm
 right in every frame. No props. »
 
 Sorties : `personnages/{id}/generations/C1-grimper.jpg`, `C2-bord.jpg`, `Q-geste.jpg` (Nora).
+
+## C2 de Nora, version 2 (0,03 $)
+
+La première C2 de Nora avait perdu la casquette (et ajoutait une natte). Régénérée avec le même prompt,
+`A-reference-v2.jpg` et `Q-geste.jpg` en références, plus : « She always wears her olive officer peaked cap
+with the brass aviator goggles on it, exactly as in the reference images, in every frame, including the
+peeking frames. Same short blue-black bob with blunt bangs, no braid, white gloves, olive uniform, brown
+boots. » Sortie : `nora/generations/C2-bord-v2.jpg` (l'assembleur prend la version la plus récente).

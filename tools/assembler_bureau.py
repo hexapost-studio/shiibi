@@ -33,7 +33,7 @@ MIROIR_BORD = {"pip"}
 K_C1 = {}
 # « coucou » de face : le chapeau de Pip vu de face paraît plus large
 K_PEEK = {"pip": 0.85}
-K_C2 = {"nora": 0.42}  # Nora sans casquette sur C2 : la mesure du haut de tête ne vaut pas
+K_C2 = {}
 
 
 def sans_traits(img, long_min=70, marge=5):
@@ -110,7 +110,10 @@ def sources(pid):
     k1 = K_C1.get(pid) or idle.height / (sum(p.height for p in climb) / len(climb))
     out["climb"] = scaled(climb, k1)
     out["hang"] = scaled(hang, k1)  # même planche, même échelle
-    peek, ledge = lignes(gen, "C2-bord.jpg", (2, 2))
+    # une version régénérée (-v2, -v3…) remplace la première sans l'effacer
+    c2 = max((n for n in os.listdir(gen) if n.startswith("C2-bord")),
+             key=lambda n: int(n.split("-v")[1].split(".")[0]) if "-v" in n else 1)
+    peek, ledge = lignes(gen, c2, (2, 2))
     if pid in MIROIR_BORD:
         ledge = [p.transpose(Image.FLIP_LEFT_RIGHT) for p in ledge]
     # le haut de la tête sert d'étalon (même vue de trois quarts que l'attente)
