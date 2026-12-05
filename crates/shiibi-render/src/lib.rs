@@ -1,5 +1,5 @@
 //! Grilles de sprites : décodage PNG, découpe en cellules, alpha prémultiplié,
-//! masque de clic précis au pixel, copie (avec miroir) dans le tampon d'affichage.
+//! masque de clic précis au pixel, bords vides retirés pour économiser la mémoire.
 //!
 //! Tout est préparé au chargement : afficher une image ensuite n'est qu'une copie mémoire.
 
@@ -7,11 +7,17 @@ use std::fs::File;
 use std::io::BufReader;
 use std::path::Path;
 
-/// Une image de la grille, prête à afficher.
+/// Une image de la grille, prête à afficher. Les bords vides de la cellule sont
+/// retirés au chargement (moins de mémoire) : l'image occupe le rectangle
+/// (`ox`, `oy`, `w`, `h`) dans une cellule de `cell_w` × `cell_h` pixels.
 #[derive(Clone, Debug)]
 pub struct Frame {
     pub w: u32,
     pub h: u32,
+    pub ox: u32,
+    pub oy: u32,
+    pub cell_w: u32,
+    pub cell_h: u32,
     /// RGBA 8 bits, alpha prémultiplié, lignes de haut en bas.
     pub rgba: Vec<u8>,
     /// 1 bit par pixel : vrai si le pixel attrape la souris.
@@ -19,14 +25,38 @@ pub struct Frame {
 }
 
 impl Frame {
-    fn from_cell(w: u32, h: u32, mut rgba: Vec<u8>, alpha_threshold: u8) -> Option<Self> {
+    fn from_cell(w: u32, h: u32, rgba: Vec<u8>, alpha_threshold: u8) -> Option<Self> {
+        // rectangle des pixels non transparents
+        let (mut x0, mut y0, mut x1, mut y1) = (w, h, 0, 0);
+        for y in 0..h {
+            for x in 0..w {
+                if rgba[((y * w + x) * 4 + 3) as usize] > 0 {
+                    x0 = x0.min(x);
+                    y0 = y0.min(y);
+                    x1 = x1.max(x + 1);
+                    y1 = y1.max(y + 1);
+                }
+            }
+        }
+        if x1 <= x0 || y1 <= y0 {
+            return None;
+        }
+        let (cw, ch) = (x1 - x0, y1 - y0);
+        let mut out = Vec::with_capacity((cw * ch * 4) as usize);
+        for y in y0..y1 {
+            let a = ((y * w + x0) * 4) as usize;
+            out.extend_from_slice(&rgba[a..a + (cw * 4) as usize]);
+        }
+        let mut f = Self::prepare(cw, ch, out, alpha_threshold);
+        (f.ox, f.oy, f.cell_w, f.cell_h) = (x0, y0, w, h);
+        Some(f)
+    }
+
+    /// Prémultiplie l'alpha et calcule le masque de clic, sans rogner.
+    fn prepare(w: u32, h: u32, mut rgba: Vec<u8>, alpha_threshold: u8) -> Self {
         let mut mask = vec![0u64; ((w * h) as usize).div_ceil(64)];
-        let mut any = false;
         for (i, px) in rgba.chunks_exact_mut(4).enumerate() {
             let a = px[3] as u16;
-            if a > 0 {
-                any = true;
-            }
             for c in &mut px[..3] {
                 *c = ((*c as u16 * a + 127) / 255) as u8;
             }
@@ -34,13 +64,29 @@ impl Frame {
                 mask[i / 64] |= 1 << (i % 64);
             }
         }
-        any.then_some(Self { w, h, rgba, mask })
+        Self { w, h, ox: 0, oy: 0, cell_w: w, cell_h: h, rgba, mask }
+    }
+
+    /// La même image à la taille de sa cellule (bords vides remis), pour les compositions hors affichage.
+    pub fn full(&self) -> Frame {
+        let mut f = Frame {
+            w: self.cell_w,
+            h: self.cell_h,
+            ox: 0,
+            oy: 0,
+            cell_w: self.cell_w,
+            cell_h: self.cell_h,
+            rgba: vec![0; (self.cell_w * self.cell_h * 4) as usize],
+            mask: vec![0; ((self.cell_w * self.cell_h) as usize).div_ceil(64)],
+        };
+        f.over(self, 0, 0);
+        f
     }
 
     /// Image construite à partir de pixels RGBA droits (non prémultipliés).
     pub fn from_rgba(w: u32, h: u32, rgba: Vec<u8>) -> Self {
         assert_eq!(rgba.len(), (w * h * 4) as usize);
-        Self::from_cell(w, h, rgba, 1).unwrap_or(Self { w, h, rgba: vec![0; (w * h * 4) as usize], mask: vec![0; ((w * h) as usize).div_ceil(64)] })
+        Self::prepare(w, h, rgba, 1)
     }
 
     /// Image d'une seule couleur (RGBA droit).
@@ -48,19 +94,24 @@ impl Frame {
         Self::from_rgba(w, h, rgba.repeat((w * h) as usize))
     }
 
-    /// Le pixel (x, y) de l'image affichée est-il cliquable ?
+    /// Le pixel (x, y) de la cellule affichée est-il cliquable ?
     pub fn hit(&self, x: i64, y: i64, mirrored: bool) -> bool {
+        let x = if mirrored { self.cell_w as i64 - 1 - x } else { x } - self.ox as i64;
+        let y = y - self.oy as i64;
         if x < 0 || y < 0 || x >= self.w as i64 || y >= self.h as i64 {
             return false;
         }
-        let sx = if mirrored { self.w as i64 - 1 - x } else { x };
-        let i = (y * self.w as i64 + sx) as usize;
+        let i = (y * self.w as i64 + x) as usize;
         self.mask[i / 64] & (1 << (i % 64)) != 0
     }
 
-    /// Pose `src` par-dessus cette image, coin haut-gauche en (`ox`, `oy`) pixels
-    /// (alpha prémultiplié, « source over »). Sert aux icônes et aux aperçus, pas à l'affichage.
+    /// Pose la cellule `src` par-dessus la cellule de cette image, coin haut-gauche en
+    /// (`ox`, `oy`) pixels (alpha prémultiplié, « source over »). Sert aux icônes et aux
+    /// aperçus, pas à l'affichage. Ce qui sort du rectangle de cette image est perdu
+    /// (utiliser `full()` d'abord).
     pub fn over(&mut self, src: &Frame, ox: i64, oy: i64) {
+        let ox = ox + src.ox as i64 - self.ox as i64;
+        let oy = oy + src.oy as i64 - self.oy as i64;
         for sy in 0..src.h as i64 {
             let dy = oy + sy;
             if dy < 0 || dy >= self.h as i64 {
@@ -78,21 +129,6 @@ impl Frame {
                     let d = self.rgba[di + c] as u32;
                     self.rgba[di + c] = (src.rgba[si + c] as u32 + (d * inv + 127) / 255).min(255) as u8;
                 }
-            }
-        }
-    }
-
-    /// Copie l'image dans `dst` (même taille), avec miroir horizontal si demandé.
-    pub fn blit_into(&self, dst: &mut [u8], mirrored: bool) {
-        assert_eq!(dst.len(), self.rgba.len());
-        if !mirrored {
-            dst.copy_from_slice(&self.rgba);
-            return;
-        }
-        let row = self.w as usize * 4;
-        for (src, out) in self.rgba.chunks_exact(row).zip(dst.chunks_exact_mut(row)) {
-            for (s, d) in src.chunks_exact(4).rev().zip(out.chunks_exact_mut(4)) {
-                d.copy_from_slice(s);
             }
         }
     }
@@ -198,9 +234,9 @@ mod tests {
         assert!(!f.hit(1, 0, false));
         assert!(f.hit(1, 0, true));
         assert!(!f.hit(5, 0, false));
-        let mut out = vec![0u8; 8];
-        f.blit_into(&mut out, true);
-        assert_eq!(out, [0, 0, 0, 0, 255, 0, 0, 255]);
+        // bords vides retirés au chargement, remis par full()
+        assert_eq!((f.w, f.ox, f.cell_w), (1, 0, 2));
+        assert_eq!(f.full().rgba, vec![255, 0, 0, 255, 0, 0, 0, 0]);
     }
 
     #[test]

@@ -55,7 +55,26 @@ Pourquoi le visage est à part : clignement, regard qui suit la souris et 10 exp
 | sleep | 40, 41, 42 | 3 | 1 | oui | assis tête penchée, respiration |
 | petted | 48, 49 | 2 | 3 | oui | blotti, tête inclinée |
 
-Index libres réservés pour la suite : `climb` 56 à 59, `hang` 60 à 61, `peek` 62 à 63. Geste signature `quirk` : 80 à 87 (voir [personnalite.md](personnalite.md)).
+### Poses facultatives
+
+Un skin peut s'en passer : le moteur ne propose alors pas le comportement correspondant (pas de geste, pas d'escalade…).
+
+| État | Index | Images | fps | Boucle | Pose |
+|---|---|---|---|---|---|
+| ledge | 50, 51 | 2 | 3 | oui | assis au bord d'une fenêtre, jambes qui pendent et battent ; **siège à y = 100 pt**, pieds plus bas |
+| climb | 56 à 59 | 4 | 8 | oui | grimpe un mur placé **à droite**, mains plaquées au-dessus de la tête |
+| hang | 60, 61 | 2 | 3 | oui | suspendu à un rebord placé **au-dessus**, mains en haut de la cellule (y ≈ 8 pt), jambes qui se balancent |
+| peek | 62, 63 | 2 | 2 | non | tête, épaules et mains qui dépassent d'un rebord ; **coupé net à y = 124 pt** |
+| shoot, throw, duck | 64 à 75 | 5 + 3 + 1 | 8 | — | actions (Nora) |
+| ko | 76 | 1 | 1 | oui | assommé par terre après une grosse chute |
+| quirk | 80 à 87 | jusqu'à 8 | 8 | oui | geste signature (voir [personnalite.md](personnalite.md)) |
+
+Le mur, le rebord et la fenêtre ne sont jamais dessinés : ce sont les vraies fenêtres du bureau.
+
+### Ce que chaque personnage doit avoir pour être « complet »
+
+Les 10 poses de base, `ko`, `quirk` et les 4 poses bureau (`ledge`, `climb`, `hang`, `peek`).
+L'état de chaque personnage est dans `apercus/couverture-poses.png` (régénérée par `tools/couverture.py`).
 
 ## Ancre du visage
 

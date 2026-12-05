@@ -96,6 +96,9 @@ struct FaceT {
     anchors: HashMap<String, [f64; 2]>,
     #[serde(default)]
     expressions: Vec<String>,
+    /// Images du corps où le visage est déjà peint (K.O.…) : pas de calque visage.
+    #[serde(default)]
+    hidden: Vec<u16>,
 }
 
 #[derive(Deserialize)]
@@ -133,6 +136,18 @@ pub struct Placed {
     pub h: f64,
 }
 
+/// Cellule centrée en (cx, cy) ; seul le rectangle non vide de l'image est placé.
+fn placed_centered(key: u32, f: &'static Frame, d: f64, cx: f64, cy: f64) -> Placed {
+    Placed {
+        key,
+        frame: f,
+        x: cx + (f.ox as f64 - f.cell_w as f64 / 2.0) / d,
+        y: cy + (f.oy as f64 - f.cell_h as f64 / 2.0) / d,
+        w: f.w as f64 / d,
+        h: f.h as f64 / d,
+    }
+}
+
 pub struct Skin {
     pub name: String,
     pub personality: Personality,
@@ -159,6 +174,7 @@ pub struct Skin {
     emotes: Option<&'static Sheet>,
     anchors: HashMap<u16, (f64, f64)>,
     anchor_default: (f64, f64),
+    face_hidden: Vec<u16>,
     /// Ligne de face.png pour chaque expression (index = Expr as usize).
     expr_row: Vec<Option<u32>>,
     /// Case de emotes.png pour (émote, image).
@@ -227,6 +243,8 @@ impl Skin {
         for (name, st) in &tpl.states {
             match State::from_name(name) {
                 Some(s) => anims.set(s, Anim::new(&st.frames, st.fps, st.looping.unwrap_or(true))),
+                // poses bureau de la grille étendue : dessinées d'avance, jouées par une version à venir
+                None if ["climb", "hang", "peek", "ledge"].contains(&name.as_str()) => {}
                 None => warn("état", name),
             }
         }
@@ -289,11 +307,13 @@ impl Skin {
         let ft = tpl.face;
         let mut anchors = HashMap::new();
         let mut anchor_default = (size * 0.55, size * 0.43);
+        let mut face_hidden = Vec::new();
         let mut expr_row = vec![None; Expr::ALL.len()];
         if let Some(ft) = ft {
             if let Some([x, y]) = ft.anchor_default {
                 anchor_default = (x, y);
             }
+            face_hidden = ft.hidden;
             for (k, [x, y]) in ft.anchors {
                 if let Ok(i) = k.parse::<u16>() {
                     anchors.insert(i, (x, y));
@@ -354,6 +374,7 @@ impl Skin {
             emotes,
             anchors,
             anchor_default,
+            face_hidden,
             expr_row,
             emote_cell,
             emote_offset,
@@ -383,8 +404,7 @@ impl Skin {
         let &i = self.prop_cell.get(name)?;
         let f = sh.frame(i)?;
         let d = self.density;
-        let (w, h) = (f.w as f64 / d, f.h as f64 / d);
-        Some(Placed { key: 0x3_0000 | i as u32, frame: f, x: cx - w / 2.0, y: cy - h / 2.0, w, h })
+        Some(placed_centered(0x3_0000 | i as u32, f, d, cx, cy))
     }
 
     pub fn body_frame(&self, i: u16) -> Option<&'static Frame> {
@@ -402,27 +422,26 @@ impl Skin {
         let body = self.body_frame(body_frame).map(|f| Placed {
             key: body_frame as u32,
             frame: f,
-            x: 0.0,
-            y: 0.0,
+            x: f.ox as f64 / d,
+            y: f.oy as f64 / d,
             w: f.w as f64 / d,
             h: f.h as f64 / d,
         });
         let (ax, ay) = self.anchor(body_frame);
-        let face = self.face.and_then(|sh| {
+        let face = self.face.filter(|_| !self.face_hidden.contains(&body_frame)).and_then(|sh| {
             let row = self.expr_row[look.expr as usize].or(self.expr_row[Expr::Neutral as usize])?;
             let col = if sh.cols >= 3 { (look.gaze + 1) as u32 } else { 0 };
             let idx = (row * sh.cols + col) as u16;
             let f = sh.frame(idx)?;
-            let (w, h) = (f.w as f64 / d, f.h as f64 / d);
-            Some(Placed { key: 0x1_0000 | idx as u32, frame: f, x: ax - w / 2.0, y: ay - h / 2.0, w, h })
+            Some(placed_centered(0x1_0000 | idx as u32, f, d, ax, ay))
         });
         let emote = match (self.emotes, emote) {
             (Some(sh), Some(e)) => {
                 let idx = self.emote_cell.get(&(e.emote, e.frame)).or_else(|| self.emote_cell.get(&(e.emote, 0)));
                 idx.and_then(|&i| sh.frame(i).map(|f| (i, f))).map(|(i, f)| {
-                    let (w, h) = (f.w as f64 / d, f.h as f64 / d);
-                    let (cx, cy) = (ax + self.emote_offset.0, (ay + self.emote_offset.1).max(h / 2.0));
-                    Placed { key: 0x2_0000 | i as u32, frame: f, x: cx - w / 2.0, y: cy - h / 2.0, w, h }
+                    let ch = f.cell_h as f64 / d;
+                    let (cx, cy) = (ax + self.emote_offset.0, (ay + self.emote_offset.1).max(ch / 2.0));
+                    placed_centered(0x2_0000 | i as u32, f, d, cx, cy)
                 })
             }
             _ => None,
@@ -437,9 +456,11 @@ impl Skin {
         let Some(f0) = self.body_frame(0) else {
             return (vec![0; (N * N * 4) as usize], N, N);
         };
-        let mut f = f0.clone();
+        let mut f = f0.full();
         if let [_, Some(face), _] = self.compose(0, Look { expr: Expr::Neutral, gaze: 0 }, None) {
-            f.over(face.frame, (face.x * self.density) as i64, (face.y * self.density) as i64);
+            // over() attend le coin de la cellule du visage, pas celui de son rectangle rogné
+            let (cx, cy) = (face.x * self.density - face.frame.ox as f64, face.y * self.density - face.frame.oy as f64);
+            f.over(face.frame, cx.round() as i64, cy.round() as i64);
         }
         // cadre carré autour de la tête
         let (x0, y0, side) = (f.w as f64 * 0.17, f.h as f64 * 0.06, f.w as f64 * 0.68);

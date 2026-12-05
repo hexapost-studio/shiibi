@@ -35,7 +35,8 @@ alpha_threshold = 32
 [face]
 # centre du calque visage, en points, pour chaque image du corps (absent = pas de visage)
 anchor_default = [71.0, 58.0]
-anchors = { "0" = [71.0, 58.0], "1" = [71.0, 59.5], "2" = [71.0, 60.7], "8" = [71.0, 58.0], "9" = [71.0, 56.9], "10" = [71.0, 56.4], "11" = [71.0, 56.9], "12" = [71.0, 58.0], "13" = [71.0, 56.9], "14" = [71.0, 56.4], "15" = [71.0, 56.9], "16" = [71.0, 70.0], "17" = [71.0, 71.4], "18" = [71.0, 68.6], "19" = [71.0, 55.0], "20" = [71.0, 62.6], "24" = [71.0, 58.0], "25" = [67.3, 57.7], "26" = [71.0, 58.0], "27" = [74.6, 58.6], "32" = [71.0, 58.0], "33" = [71.0, 58.0], "34" = [71.0, 76.2], "35" = [71.0, 65.6], "36" = [71.0, 53.0], "37" = [71.0, 70.2], "38" = [71.0, 53.7], "40" = [66.6, 70.7], "41" = [65.9, 72.4], "48" = [73.8, 60.7], "49" = [75.1, 63.0] }
+anchors = { "0" = [71.0, 58.0], "1" = [71.0, 59.5], "2" = [71.0, 60.7], "8" = [71.0, 58.0], "9" = [71.0, 56.9], "10" = [71.0, 56.4], "11" = [71.0, 56.9], "12" = [71.0, 58.0], "13" = [71.0, 56.9], "14" = [71.0, 56.4], "15" = [71.0, 56.9], "16" = [71.0, 70.0], "17" = [71.0, 71.4], "18" = [71.0, 68.6], "19" = [71.0, 55.0], "20" = [71.0, 62.6], "24" = [71.0, 58.0], "25" = [67.3, 57.7], "26" = [71.0, 58.0], "27" = [74.6, 58.6], "32" = [71.0, 58.0], "33" = [71.0, 58.0], "34" = [71.0, 76.2], "35" = [71.0, 65.6], "36" = [71.0, 53.0], "37" = [71.0, 70.2], "38" = [71.0, 53.7], "40" = [66.6, 70.7], "41" = [65.9, 72.4], "48" = [73.8, 60.7], "49" = [75.1, 63.0], "50" = [71.0, 55.0], "51" = [71.0, 54.6], "56" = [69.9, 58.5], "57" = [69.9, 56.5], "58" = [69.9, 58.5], "59" = [69.9, 56.5], "60" = [68.8, 57.8], "61" = [73.2, 58.3], "62" = [68.8, 103.8], "63" = [71.0, 101.0], "80" = [76.1, 58.9], "81" = [77.5, 56.3], "82" = [73.7, 62.2], "83" = [71.0, 53.0], "84" = [65.8, 57.7], "85" = [64.4, 54.7], "86" = [68.2, 61.5], "87" = [71.0, 53.0] }
+hidden = [76]   # visage peint dans l'image (K.O.)
 expressions = ["neutral", "blink", "smile", "surprised", "puffed", "sad", "curious", "sleepy", "happy", "pout"]   # ligne n = expression n
 
 [emotes]
@@ -94,6 +95,36 @@ frames = [48, 49]
 fps = 3
 loop = true
 
+[states.ledge]
+frames = [50, 51]
+fps = 3
+loop = true
+
+[states.climb]
+frames = [56, 57, 58, 59]
+fps = 8
+loop = true
+
+[states.hang]
+frames = [60, 61]
+fps = 3
+loop = true
+
+[states.peek]
+frames = [62, 63]
+fps = 2
+loop = false
+
+[states.ko]
+frames = [76]
+fps = 1
+loop = true
+
+[states.quirk]
+frames = [80, 81, 82, 83, 84, 85, 86, 87]
+fps = 8
+loop = true
+
 # Réactions : expression affichée et émote, par événement
 [reactions]
 idle = { face = "neutral" }
@@ -109,13 +140,15 @@ happy = { face = "happy", emote = "note" }
 petted = { face = "happy", emote = "heart" }
 cursor_near = { face = "curious", radius = 140 }
 woken = { face = "surprised", emote = "alert" }
+quirk = { face = "happy", emote = "note", secs = 2.0 }
 
 # caractère : Mochi est calme et casanier. Il marche peu et lentement, s'assoit
 # souvent, s'endort vite et sautille de joie de temps en temps.
 [personality]
 walk_speed = 32
 sleep_after = 150
-mood = { walk = 0.30, sit = 0.35, happy = 0.10, stay = 0.25 }
+mood = { walk = 0.30, sit = 0.30, happy = 0.08, quirk = 0.07, stay = 0.25 }
 idle_secs = [3.0, 7.0]
 walk_secs = [2.0, 5.0]
 sit_secs = [10.0, 25.0]
+quirk_loops = 2

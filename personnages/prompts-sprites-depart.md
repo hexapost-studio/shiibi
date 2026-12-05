@@ -2,7 +2,7 @@
 
 Deux personnages **originaux**, livrés avec le dépôt public. Modèle Treg `reapi.image-gen.gemini-3-pro-image`, 2K, 0,03 $ l'image.
 Par personnage : 1 référence (passe A, 16:9) + 3 planches d'animation (passe B, 21:9, référence dans `image_urls`) = 4 images = 0,12 $.
-**Total : 8 images = 0,24 $** (solde Treg 10,02 $).
+**Total : 8 images = 0,24 $**.
 
 ## Blocs personnage
 

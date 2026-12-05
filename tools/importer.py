@@ -48,6 +48,11 @@ STATES = {
     "jump": (37, 2, 10, False, True),
     "sleep": (40, 3, 1, True, False),
     "petted": (48, 2, 3, True, False),
+    # poses bureau (facultatives) : assis au bord, grimper, suspendu, coucou
+    "ledge": (50, 2, 3, True, False),
+    "climb": (56, 4, 8, True, True),
+    "hang": (60, 2, 3, True, True),
+    "peek": (62, 2, 2, False, False),
     # actions (tir, lancer, se protéger) : facultatives, voir grille-standard.md
     "shoot": (64, 5, 8, False, False),
     "throw": (72, 3, 8, False, False),
@@ -58,9 +63,9 @@ STATES = {
     "quirk": (80, 8, 8, True, False),
 }
 ACTIONS = ("shoot", "throw", "duck")
-OPTIONAL = ACTIONS + ("ko", "quirk")
+OPTIONAL = ACTIONS + ("ko", "quirk", "ledge", "climb", "hang", "peek")
 # état absent : quel autre état le remplace (avant de retomber sur la pose d'attente)
-STAND_IN = {"sit": "duck", "sleep": "duck", "petted": "idle", "happy": "idle"}
+STAND_IN = {"sit": "duck", "sleep": "duck", "petted": "idle", "happy": "idle", "ledge": "sit", "climb": "grab", "hang": "grab", "peek": "idle"}
 EXTS = (".png", ".webp", ".jpg", ".jpeg")
 
 
@@ -122,7 +127,7 @@ def split_poses(img, expected, min_gap):
     return poses
 
 
-def place(pose, scale, airborne, flip):
+def place(pose, scale, airborne, flip, st=None):
     if flip:
         pose = pose.transpose(Image.FLIP_LEFT_RIGHT)
     w, h = max(1, round(pose.width * scale)), max(1, round(pose.height * scale))
@@ -132,8 +137,12 @@ def place(pose, scale, airborne, flip):
     pose = pose.resize((w, h), Image.LANCZOS)
     cell = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
     x = (CELL - w) // 2 + 2 * DENS
+    if st == "climb":
+        x = CELL - MARGIN - w  # mur à droite : les mains touchent le bord droit de la cellule
     x = max(MARGIN, min(CELL - MARGIN - w, x))
     y = FEET - h - (6 * DENS if airborne else 0)
+    if st == "hang":
+        y = 8 * DENS  # rebord au-dessus : les mains en haut de la cellule
     y = max(MARGIN, y)
     cell.alpha_composite(pose, (x, y))
     return cell, warn, (x, y, w, h)
@@ -219,7 +228,7 @@ def main():
         frames = []
         for k, pose in enumerate(src):
             idx = base + k
-            cell, warn, (x, y, w, h) = place(pose, scale, air, args.flip)
+            cell, warn, (x, y, w, h) = place(pose, scale, air, args.flip, st)
             if warn:
                 report.append(f"  ! {st} #{idx} : trop grande pour la cellule, réduite (vérifier l'échelle)")
             body.paste(cell, ((idx % COLS) * CELL, (idx // COLS) * CELL))

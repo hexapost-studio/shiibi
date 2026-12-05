@@ -6,7 +6,6 @@ Une ligne par appel payant. Les leçons remontent dans le [gabarit](gabarit-prom
 |---|---|---|---|---|---|---|---|---|
 | 1 | 2026-11-27 | Mochi | planche de poses (8 poses, 4:3, 2K) | Gemini 3 Pro Image via Treg/reAPI | 0,03 $ | `apercus/ia-essai-1-mochi.jpg` | **Style excellent**, très au-dessus du dessin procédural. Inutilisable tel quel. | Une seule image par état ; visage dessiné dans le corps ; une main étrangère sur « caressé » ; une jambe coupée sur « chute » et un débord de la pose voisine sur « saut » ; l'échelle varie selon la pose. Il faut donc passer à des passes séparées (référence, bandes par état, visages), avec des marges imposées, sans accessoire, et la référence maîtresse jointe. |
 
-Solde Treg après l'essai 1 : 0,41 $.
 
 ## Essai 2 : Nora, passe A (planche de référence), 2026-11-27
 

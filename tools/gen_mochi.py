@@ -99,6 +99,7 @@ def draw_body(pose):
     tilt = pose.get("tilt", 0.0)
     sit = pose.get("sit", False)
     lie = pose.get("lie", False)
+    ledge = pose.get("ledge")       # assis au bord : (battement jambe arrière, jambe avant)
 
     def Y(y):  # écrasement autour des pieds + balancement vertical
         return base - (base - y) * sq + bob
@@ -122,6 +123,15 @@ def draw_body(pose):
             d.ellipse(box(cx + 26, 116.5, 5.5, 7), fill=SHOE)
         c.part(legs, shades=[lambda d: d.rectangle([P(cx - 6), P(118), P(cx + 30), P(124)], fill=LEGS_SH)],
                lines=lambda d: d.line([P(cx + 8), P(111), P(cx + 8), P(122)], fill=LINE, width=int(w_in)))
+    elif ledge:
+        # siège à y ≈ 100 : les jambes pendent et battent (le pied avant part vers l'avant)
+        for (kick, col, off) in ((ledge[0], LEGS_SH, -2), (ledge[1], LEGS, 8)):
+            lx = cx + off
+
+            def leg(d, lx=lx, kick=kick, col=col):
+                d.polygon([(P(lx - 6), P(97)), (P(lx + 6), P(97)), (P(lx + 6 + kick), P(119)), (P(lx - 6 + kick), P(119))], fill=col)
+                d.ellipse(box(lx + 2.5 + kick, 120, 8, 4.8), fill=SHOE)
+            c.part(leg, shades=[lambda d, lx=lx, kick=kick: d.ellipse(box(lx + 4 + kick, 118, 4, 1.6), fill=SHOE_HI)])
     elif not lie:
         legs_pos = (("back", pose.get("leg_b", (0, 0)), LEGS_SH, -8), ("front", pose.get("leg_f", (0, 0)), LEGS, 8))
         for _, (ldx, lift), col, off in legs_pos:
@@ -136,6 +146,8 @@ def draw_body(pose):
 
     # --- torse : sweat à capuche ---
     ty0, ty1 = (Y(70), Y(106)) if not sit else (Y(72), 113)
+    if ledge:
+        ty1 = 103
 
     def torso(d):
         d.rounded_rectangle([P(cx - 21), P(ty0), P(cx + 21), P(ty1)], radius=P(13), fill=HOOD)
@@ -174,6 +186,15 @@ def draw_body(pose):
             elif arms == "lap":
                 d.rounded_rectangle([P(ax - 6), P(Y(76)), P(ax + 6), P(Y(98))], radius=P(6), fill=col)
                 d.ellipse(box(cx + 6 + side * 4, Y(99), 5, 5), fill=SKIN)
+            elif arms == "reach":
+                # bras tendus au-dessus de la tête ; main à la hauteur donnée (arrière, avant)
+                top = pose.get("reach", (14, 14))[0 if side < 0 else 1]
+                x = ax + side * 3 + pose.get("reach_dx", 0.0)
+                d.rounded_rectangle([P(x - 6), P(Y(top + 4)), P(x + 6), P(Y(80))], radius=P(6), fill=col)
+                d.ellipse(box(x, Y(top), 5.5, 5.5), fill=SKIN)
+            elif arms == "edge":
+                # mains agrippées à un rebord en bas de la cellule (coucou)
+                d.ellipse(box(ax + side * 3, 120, 6, 5), fill=SKIN)
             elif arms == "hug":
                 d.rounded_rectangle([P(cx - 14), P(Y(84)), P(cx + 22), P(Y(95))], radius=P(5), fill=col)
                 d.ellipse(box(cx + 22, Y(89.5), 5, 5), fill=SKIN)
@@ -257,7 +278,47 @@ BODY = {
     40: {"sit": True, "bob": 13, "arms": "hug", "tilt": 6}, 41: {"sit": True, "bob": 13.6, "arms": "hug", "tilt": 7, "squash": 0.985},
     # caressé : se blottit
     48: {"squash": 0.97, "tilt": -4, "arms": "hug"}, 49: {"squash": 0.95, "tilt": -6, "arms": "hug", "bob": 0.5},
+    # assis au bord d'une fenêtre (siège à y = 100), les pieds battent
+    50: {"ledge": (-3, 6), "arms": "lap", "bob": -3}, 51: {"ledge": (4, -1), "arms": "lap", "bob": -3.4},
+    # grimper un mur à droite : mains qui montent en alternance, genoux levés
+    56: {"arms": "reach", "reach": (16, 8), "reach_dx": 6, "leg_f": (4, 8), "leg_b": (0, 0), "dx": -4, "tilt": -4},
+    57: {"arms": "reach", "reach": (12, 12), "reach_dx": 6, "leg_f": (2, 4), "leg_b": (2, 4), "dx": -4, "tilt": -4, "bob": -2},
+    58: {"arms": "reach", "reach": (8, 16), "reach_dx": 6, "leg_f": (0, 0), "leg_b": (4, 8), "dx": -4, "tilt": -4},
+    59: {"arms": "reach", "reach": (12, 12), "reach_dx": 6, "leg_f": (2, 4), "leg_b": (2, 4), "dx": -4, "tilt": -4, "bob": -2},
+    # suspendu à un rebord au-dessus : bras tendus, jambes qui se balancent
+    60: {"arms": "reach", "reach": (12, 12), "leg_f": (-3, 2), "leg_b": (3, 0), "tilt": 3},
+    61: {"arms": "reach", "reach": (12, 12), "leg_f": (3, 0), "leg_b": (-3, 2), "tilt": -3},
+    # geste signature : petite danse de joie (balancement, bras en l'air, sautillé)
+    80: {"arms": "side", "tilt": -7, "swing": 2}, 81: {"arms": "up", "tilt": -9, "bob": -3, "leg_f": (2, 3)},
+    82: {"arms": "side", "tilt": -4, "squash": 0.95}, 83: {"arms": "up", "tilt": 0, "bob": -5, "leg_f": (1, 3), "leg_b": (-1, 3)},
+    84: {"arms": "side", "tilt": 7, "swing": -2}, 85: {"arms": "up", "tilt": 9, "bob": -3, "leg_b": (-2, 3)},
+    86: {"arms": "side", "tilt": 4, "squash": 0.95}, 87: {"arms": "up", "tilt": 0, "bob": -5, "leg_f": (1, 3), "leg_b": (-1, 3)},
 }
+
+# images retouchées après le dessin (coucou, K.O.) : voir special_frame()
+SPECIAL = {62, 63, 76}
+
+
+def special_frame(idx):
+    """Renvoie (image 256 px, ancre visage ou None)."""
+    cut = int(124 * DENS)
+    if idx in (62, 63):
+        # coucou : seuls la tête, les épaules et les mains dépassent du rebord (y = 124)
+        img, anchor = draw_body({"bob": 46 if idx == 62 else 43, "arms": "edge", "tilt": 3 if idx == 62 else 0})
+        a = img.getchannel("A")
+        a.paste(0, (0, cut, img.width, img.height))
+        img.putalpha(a)
+        return img, anchor
+    # K.O. : allongé sur le dos, yeux fermés (visage peint dans l'image, pas de calque visage)
+    img, (fx, fy) = draw_body({"arms": "side"})
+    face = draw_face("blink", 1)
+    img.alpha_composite(face, (int((fx - FACE_W / 2) * DENS), int((fy - FACE_H / 2) * DENS)))
+    img = img.rotate(90, resample=Image.BICUBIC, expand=False, center=(img.width / 2, img.height * 0.62))
+    bb = img.getchannel("A").getbbox()
+    out = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    part = img.crop(bb)
+    out.alpha_composite(part, ((img.width - part.width) // 2, cut - part.height))
+    return out, None
 
 # ----------------------------------------------------------------------------- visage
 
@@ -450,6 +511,12 @@ STATES = {
     "jump": ([37, 38], 10, False),
     "sleep": ([40, 41], 1, True),
     "petted": ([48, 49], 3, True),
+    "ledge": ([50, 51], 3, True),
+    "climb": ([56, 57, 58, 59], 8, True),
+    "hang": ([60, 61], 3, True),
+    "peek": ([62, 63], 2, False),
+    "ko": ([76], 1, True),
+    "quirk": ([80, 81, 82, 83, 84, 85, 86, 87], 8, True),
 }
 
 TEMPLATE_HEAD = '''# Skin par défaut « Mochi » v2 : personnage original. Fichier généré par tools/gen_mochi.py.
@@ -501,10 +568,14 @@ def main():
     rows = (max(BODY) // COLS) + 1
     body = Image.new("RGBA", (cell * COLS, cell * rows), (0, 0, 0, 0))
     anchors = {}
-    for idx, pose in BODY.items():
-        img, anchor = draw_body(pose)
+    rows = (max(max(BODY), max(SPECIAL)) // COLS) + 1
+    body = Image.new("RGBA", (cell * COLS, cell * rows), (0, 0, 0, 0))
+    frames = {idx: draw_body(pose) for idx, pose in BODY.items()}
+    frames.update({idx: special_frame(idx) for idx in SPECIAL})
+    for idx, (img, anchor) in sorted(frames.items()):
         body.paste(img, ((idx % COLS) * cell, (idx // COLS) * cell))
-        anchors[idx] = anchor
+        if anchor:
+            anchors[idx] = anchor
     body.save(os.path.join(skin, "textures", "body.png"), optimize=True)
 
     fw, fh = FACE_W * DENS, FACE_H * DENS
@@ -530,6 +601,7 @@ def main():
     fx0, fy0 = anchors[0]
     t = TEMPLATE_HEAD.format(fx=fx0, fy=fy0)
     t += "anchors = { " + ", ".join(f'"{k}" = [{v[0]}, {v[1]}]' for k, v in sorted(anchors.items())) + " }\n"
+    t += "hidden = [" + ", ".join(str(i) for i in sorted(SPECIAL) if i not in anchors) + "]   # visage peint dans l'image (K.O.)\n"
     t += "expressions = [" + ", ".join(f'"{e}"' for e in EXPRESSIONS) + "]   # ligne n = expression n\n"
     t += "\n[emotes]\n"
     t += "offset = [22.0, -40.0]      # centre de l'émote, en points, par rapport à l'ancre du visage\n"
@@ -553,16 +625,18 @@ happy = { face = "happy", emote = "note" }
 petted = { face = "happy", emote = "heart" }
 cursor_near = { face = "curious", radius = 140 }
 woken = { face = "surprised", emote = "alert" }
+quirk = { face = "happy", emote = "note", secs = 2.0 }
 
 # caractère : Mochi est calme et casanier. Il marche peu et lentement, s'assoit
 # souvent, s'endort vite et sautille de joie de temps en temps.
 [personality]
 walk_speed = 32
 sleep_after = 150
-mood = { walk = 0.30, sit = 0.35, happy = 0.10, stay = 0.25 }
+mood = { walk = 0.30, sit = 0.30, happy = 0.08, quirk = 0.07, stay = 0.25 }
 idle_secs = [3.0, 7.0]
 walk_secs = [2.0, 5.0]
 sit_secs = [10.0, 25.0]
+quirk_loops = 2
 '''
     with open(os.path.join(skin, "template.toml"), "w", encoding="utf-8") as f:
         f.write(t)
