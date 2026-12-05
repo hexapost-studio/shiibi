@@ -25,6 +25,8 @@ pub enum MenuAction {
     CreateSkin,
     /// Relire le dossier des personnages (nouveaux dossiers ou .zip déposés).
     RefreshSkins,
+    /// Ouvrir la page de dons (Ko-fi).
+    Support,
     Quit,
 }
 

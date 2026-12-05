@@ -561,6 +561,7 @@ impl ApplicationHandler<UserEvent> for App {
                 }
             }
             UserEvent::Menu(MenuAction::RefreshSkins) => settings::relaunch(),
+            UserEvent::Menu(MenuAction::Support) => settings::open_url(settings::SUPPORT_URL),
             UserEvent::Menu(MenuAction::Reset) => {
                 self.areas = platform::work_areas(event_loop);
                 self.drop_from_top();

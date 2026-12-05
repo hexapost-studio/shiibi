@@ -23,6 +23,7 @@ fn build(spec: &MenuSpec) -> Option<Built> {
     let grenade = MenuItem::new("Lancer une grenade", actions, None);
     let training = CheckMenuItem::new("Entraînement automatique", actions, false, None);
     let clear = MenuItem::new("Ranger les cibles", actions, None);
+    let support = MenuItem::new("Soutenir shiibi ☕", true, None);
     let quit = MenuItem::new("Quitter shiibi", true, None);
     let sep = PredefinedMenuItem::separator();
     let sep2 = PredefinedMenuItem::separator();
@@ -43,9 +44,9 @@ fn build(spec: &MenuSpec) -> Option<Built> {
     let login = CheckMenuItem::new(login_label, true, spec.login, None);
     let sep4 = PredefinedMenuItem::separator();
     let menu = if actions {
-        Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep4, &target, &grenade, &training, &clear, &sep2, &quit]).ok()?
+        Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep4, &target, &grenade, &training, &clear, &sep2, &support, &quit]).ok()?
     } else {
-        Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep2, &quit]).ok()?
+        Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep2, &support, &quit]).ok()?
     };
 
     let mut ids = vec![
@@ -56,6 +57,7 @@ fn build(spec: &MenuSpec) -> Option<Built> {
         (training.id().clone(), MenuAction::ToggleTraining),
         (clear.id().clone(), MenuAction::ClearTargets),
         (quit.id().clone(), MenuAction::Quit),
+        (support.id().clone(), MenuAction::Support),
         (login.id().clone(), MenuAction::ToggleLogin),
         (open_skins.id().clone(), MenuAction::OpenSkinsFolder),
         (create.id().clone(), MenuAction::CreateSkin),

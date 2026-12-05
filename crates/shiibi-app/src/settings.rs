@@ -158,6 +158,9 @@ pub fn relaunch() -> ! {
 /// Atelier en ligne pour créer un personnage (page du dépôt public).
 pub const ATELIER_URL: &str = "https://hexapost-studio.github.io/shiibi/atelier.html";
 
+/// Page de dons.
+pub const SUPPORT_URL: &str = "https://ko-fi.com/hexapost";
+
 /// Ouvre une adresse web dans le navigateur par défaut.
 pub fn open_url(url: &str) {
     let r = if cfg!(target_os = "macos") {

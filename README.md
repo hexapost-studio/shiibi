@@ -9,7 +9,8 @@ Mascottes de bureau en Rust, à skins interchangeables, qui ne consomment presqu
 <p align="center">
   <a href="https://hexapost-studio.github.io/shiibi/">Page du projet</a> ·
   <a href="#installer">Installer</a> ·
-  <a href="#créer-son-personnage">Créer son personnage</a>
+  <a href="#créer-son-personnage">Créer son personnage</a> ·
+  <a href="https://ko-fi.com/hexapost">☕ Soutenir</a>
 </p>
 
 ---
@@ -112,6 +113,11 @@ tools/                 import, assemblage, aperçus, export des sprites pour la 
 ```
 
 Conception du moteur et de l'usine : [docs/usine/](docs/usine/).
+
+## Soutenir
+
+shiibi est gratuit, libre et sans pub. Si tu veux aider à financer de nouveaux personnages :
+**[☕ offrir un café sur Ko-fi](https://ko-fi.com/hexapost)**.
 
 ## Licence
 
