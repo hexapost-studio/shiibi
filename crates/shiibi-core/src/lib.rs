@@ -431,6 +431,20 @@ pub enum Gag {
     Sulk,
 }
 
+/// Cases du corps des poses de gag : la pose remplace l'animation le temps du gag.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct GagPoses {
+    /// Salut après une cible cassée.
+    pub victory: Option<u16>,
+    /// Sursaut (réveil en fanfare, grenade qui glisse des mains).
+    pub startled: Option<u16>,
+    /// Colère quand on range ses cibles (à la place de la déprime).
+    pub sulk: Option<u16>,
+}
+
+/// Délai avant la pose de victoire : le bond de joie se joue d'abord.
+const VICTORY_POSE_AFTER: f64 = 0.3;
+
 /// Pièce de gag à dessiner : nom d'accessoire, centre en coordonnées écran (points).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Overlay {
@@ -531,6 +545,10 @@ pub struct Pet {
     pub gags: bool,
     /// Cases du corps des images d'impact (tir, lancer).
     pub impact_cells: Option<(u16, u16)>,
+    /// Poses de gag du corps (victoire, sursaut, colère), si le skin les dessine.
+    pub gag_poses: GagPoses,
+    /// Une pose de gag remplace l'image de l'animation.
+    posed: bool,
     /// Probabilité de rater son lancer (la grenade tombe à ses pieds), avec les gags.
     pub fumble_chance: f64,
     gag: Option<(Gag, f64, f64)>,
@@ -586,6 +604,8 @@ impl Pet {
             can_act: false,
             gags: false,
             impact_cells: None,
+            gag_poses: GagPoses::default(),
+            posed: false,
             fumble_chance: 0.25,
             gag: None,
             pop: None,
@@ -780,6 +800,9 @@ impl Pet {
     /// On range ses cibles : elle boude un instant.
     pub fn sulk(&mut self) {
         if self.gags && matches!(self.state, State::Idle | State::Walk | State::Sit) {
+            if self.gag_poses.sulk.is_some() && self.state == State::Walk {
+                self.enter(State::Idle); // elle s'arrête pour taper du pied
+            }
             self.start_gag(Gag::Sulk, 2.5);
             self.face_for = Some((Expr::Sad, 2.5));
             self.wake_in = 0.0;
@@ -890,6 +913,11 @@ impl Pet {
             Gag::Startled => {
                 put(&mut v, "choc", hx, hy - 14.0, false, false);
                 put(&mut v, "goutte_geante", hx - dir * 30.0, hy - 6.0, fl, false);
+            }
+            Gag::Sulk if self.gag_poses.sulk.is_some() => {
+                // colère : veine et vapeur au lieu du nuage de déprime
+                put(&mut v, ["veine1", "veine2"][tick(t, 4.0, 2)], hx - dir * 18.0, hy - 22.0, false, false);
+                put(&mut v, ["vapeur1", "vapeur2"][tick(t, 4.0, 2)], hx + dir * 30.0, hy - 26.0, fl, false);
             }
             Gag::Sulk => put(&mut v, "deprime", hx, hy - 50.0, false, false),
             _ => {}
@@ -1119,6 +1147,15 @@ impl Pet {
             if let Some((s, t)) = self.impact_cells {
                 self.frame = if self.state == State::Shoot { s } else { t };
             }
+        } else if let Some(c) = self.gag_pose() {
+            self.frame = c;
+            self.posed = true;
+        } else if self.posed {
+            // fin du gag : l'animation reprend au début (l'attente figée ne garde pas la pose)
+            self.posed = false;
+            self.hold = 0.0;
+            self.anim_t = 0.0;
+            self.frame = self.anim().frames[0];
         }
         self.decide(dt);
 
@@ -1128,6 +1165,18 @@ impl Pet {
         out.overlays = self.gags && (had_overlays || !self.overlays().is_empty());
         self.wake_in = self.compute_wake();
         out
+    }
+
+    /// Pose de gag à montrer à la place de l'animation, s'il y en a une.
+    fn gag_pose(&self) -> Option<u16> {
+        let (g, t, _) = self.gag?;
+        let still = matches!(self.state, State::Idle | State::Sit | State::Happy);
+        match g {
+            Gag::Victory if still && t >= VICTORY_POSE_AFTER => self.gag_poses.victory,
+            Gag::Startled if still || self.state == State::Throw => self.gag_poses.startled,
+            Gag::Sulk if still => self.gag_poses.sulk,
+            _ => None,
+        }
     }
 
     /// Le coup part (ou l'objet est lâché) quand l'animation atteint l'image d'action.

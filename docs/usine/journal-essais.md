@@ -70,3 +70,12 @@ Une ligne par appel payant. Les leçons remontent dans le [gabarit](gabarit-prom
 - Le générateur a donné 7 images au lieu de 8, collées entre elles (queue, longue-vue) : `assembler_depart.par_taches` découpe par blocs de colonnes, avec des coupes imposées pour Pip (`COUPES_GESTE`). Échelle du geste prise sur la hauteur (personnage debout), pas sur la largeur du haut.
 - Le premier effaceur de « trait de sol » effaçait les chapeaux de Pip alignés : il ne retient maintenant qu'une ligne sombre continue sur plus de la moitié de la largeur.
 - L'URL du résultat peut changer de dossier (`reapi/` au lieu de `reapi-slave1/`) : toujours prendre celle que renvoie `reapi.tasks.get`.
+
+## Essai 10 : Nora, pack 3 de poses d'animateur, 2026-12-05
+
+- 3 images, 0,09 $ (référence dans `image_urls`). Prompts : `personnages/nora/prompts-pack-3.md`. Aperçu : `apercus/nora-pack3.jpg` (`tools/apercu_pack3.py`).
+- Intervalles : 5 poses au lieu des 6 demandées (l'armé et le suivi du lancer fusionnés en une fente d'élan). Branchées : saut = appel accroupi + envol étiré ; tir = 6 images, le recul s'intercale après le coup ; lancer = la fente remplace la pose debout. La surprise est gardée dans `pieces/pack3` (non utilisée).
+- Gags : salut, crêpe (KO à plat ventre, remplace la pose allongée), colère, choc cheveux dressés, pas de loup (gardé pour plus tard). Moteur : `[actions] poses = { victory, startled, sulk }` ; la pose remplace l'animation le temps du gag, en attente, assise ou joyeuse (et pendant le lancer raté pour le sursaut), puis l'animation reprend au début. Avec la pose de colère, elle s'arrête de marcher et la déprime devient veine + vapeur.
+- Gros plans : 6 visages propres, rangés dans `pieces/gros-plans` pour de futurs inserts de réaction (pas encore dans le moteur).
+- Découpe : les poses se chevauchent en colonnes (crêpe sous une botte, canon qui dépasse) ; `assembler_nora.par_composantes` sépare par taches connexes, les miettes rejoignent la pose la plus proche. Une ligne de sol tracée sous les intervalles, effacée par `sans_traits`.
+- Vues : les intervalles sont de profil alors que le tir est de trois quarts ; le recul ne dure qu'un huitième de seconde, ça passe. Le choc (cheveux dressés) et l'envol sont un peu réduits pour tenir dans la case.

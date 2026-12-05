@@ -48,6 +48,9 @@ struct ActionsT {
     hand: Option<[f64; 2]>,
     /// Cases du corps des images d'impact (silhouettes) : [tir, lancer].
     impact: Option<[u16; 2]>,
+    /// Poses de gag du corps : { victory = 3, startled = 4, sulk = 5 }.
+    #[serde(default)]
+    poses: HashMap<String, u16>,
 }
 
 #[derive(Deserialize)]
@@ -167,6 +170,8 @@ pub struct Skin {
     pub hand: (f64, f64),
     /// Cases du corps des images d'impact (tir, lancer), si le skin les dessine.
     pub impact: Option<(u16, u16)>,
+    /// Poses de gag du corps (victoire, sursaut, colère).
+    pub gag_poses: shiibi_core::GagPoses,
     body: &'static Sheet,
     props: Option<&'static Sheet>,
     prop_cell: HashMap<String, u16>,
@@ -238,6 +243,8 @@ impl Skin {
         let muzzle = at.and_then(|a| a.muzzle).map(|[x, y]| (x, y)).unwrap_or((size * 0.88, size * 0.4));
         let hand = at.and_then(|a| a.hand).map(|[x, y]| (x, y)).unwrap_or((size * 0.66, size * 0.3));
         let impact = at.and_then(|a| a.impact).map(|[a, b]| (a, b));
+        let pose = |k: &str| at.and_then(|a| a.poses.get(k).copied());
+        let gag_poses = shiibi_core::GagPoses { victory: pose("victory"), startled: pose("startled"), sulk: pose("sulk") };
 
         let mut anims = Anims::default();
         for (name, st) in &tpl.states {
@@ -367,6 +374,7 @@ impl Skin {
             muzzle,
             hand,
             impact,
+            gag_poses,
             body,
             props,
             prop_cell,

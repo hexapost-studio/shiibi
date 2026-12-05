@@ -667,6 +667,7 @@ fn new_pet(skin: &Skin, x: f64, y: f64) -> Pet {
     p.gags = p.can_act && skin.has_gags();
     p.squash = p.gags;
     p.impact_cells = skin.impact;
+    p.gag_poses = skin.gag_poses;
     p.personality = skin.personality;
     if let Some(v) = skin.walk_speed {
         p.params.walk_speed = v;

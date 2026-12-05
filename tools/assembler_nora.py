@@ -5,7 +5,9 @@
 
 1. Prépare les sources par état dans personnages/nora/sources/ :
    pack 2 : attente, marche, joie, saut, saisie, chute, réception, assise, sommeil, caresse ;
-   pack 1 : shoot = 5 poses du fusil, throw = 3 poses de la grenade, duck = pose accroupie.
+   pack 1 : shoot = 5 poses du fusil, throw = 3 poses de la grenade, duck = pose accroupie ;
+   pack 3 (intervalles d'animateur) : appel et envol du saut, recul du tir, élan du lancer,
+   KO « crêpe », et les poses de gag (salut, sursaut, colère) posées en cases 3 à 5.
 2. Lance tools/importer.py.
 3. Construit la planche d'accessoires (cibles, grenade, balle, effets, plus l'image
    d'impact et les lignes de vitesse dessinées ici) et la déclare dans template.toml.
@@ -114,9 +116,130 @@ def sources():
     out["shoot"] = gun
     out["throw"] = nade[:3]
     out["duck"] = nade[3:4]
+    p3 = pack3()
+    if p3:
+        kk = lambda poses, f=1.0: scaled(poses, f * ref / cap_width(poses[0]))  # noqa: E731
+        # saut : appel accroupi puis envol étiré (au lieu de debout puis en l'air)
+        out["jump"] = kk([p3["appel"]]) + kk([p3["envol"]])
+        # tir : le recul s'intercale après l'image du coup (le coup part toujours à l'image 3)
+        out["shoot"] = gun[:3] + kk([p3["recul"]]) + gun[3:]
+        # lancer : fente d'élan à la place de la pose debout grenade en main
+        out["throw"] = kk([p3["elan"]]) + nade[1:3]
+        # KO : à plat ventre, la casquette sur le nez
+        out["ko"] = scaled([p3["crepe"]], ref / cap_width(p3["salut"]))
     for st, poses in out.items():
         strip(poses).save(os.path.join(SRC, st + ".png"))
     print("sources :", ", ".join(f"{st} {len(p)}" for st, p in out.items()))
+
+
+# poses de gag du pack 3, posées hors des états : case du corps
+GAG_CELLS = {"victory": 3, "startled": 4, "sulk": 5}
+
+
+def par_composantes(img, n, k=4, dil=2):
+    """Sépare n poses qui ne se touchent pas mais se chevauchent en colonnes (crêpe sous une
+    botte, canon qui dépasse) : taches connexes du masque (réduit k fois, dilaté de `dil`) ;
+    les n plus grandes sont les poses, chaque miette rejoint la pose la plus proche."""
+    import numpy as np
+    from collections import deque
+    a = np.asarray(img.getchannel("A")) > 40
+    h, w = a.shape
+    m = np.asarray(img.getchannel("A").resize((w // k, h // k), Image.BOX)) > 10
+    for _ in range(dil):
+        d = m.copy()
+        d[1:] |= m[:-1]; d[:-1] |= m[1:]; d[:, 1:] |= m[:, :-1]; d[:, :-1] |= m[:, 1:]  # noqa: E702
+        m = d
+    lab = np.zeros(m.shape, np.int32)
+    sizes, nl = [0], 0
+    for y0, x0 in zip(*np.nonzero(m)):
+        if lab[y0, x0]:
+            continue
+        nl += 1
+        lab[y0, x0] = nl
+        q, c = deque([(y0, x0)]), 0
+        while q:
+            y, x = q.popleft()
+            c += 1
+            for yy, xx in ((y + 1, x), (y - 1, x), (y, x + 1), (y, x - 1)):
+                if 0 <= yy < m.shape[0] and 0 <= xx < m.shape[1] and m[yy, xx] and not lab[yy, xx]:
+                    lab[yy, xx] = nl
+                    q.append((yy, xx))
+        sizes.append(c)
+    big = sorted(range(1, nl + 1), key=lambda i: -sizes[i])[:n]
+    ys, xs = {}, {}
+    for i in range(1, nl + 1):
+        yy, xx = np.nonzero(lab == i)
+        ys[i], xs[i] = yy, xx
+    owner = {i: i for i in big}
+    for i in range(1, nl + 1):
+        if i in owner:
+            continue
+        cy, cx = ys[i].mean(), xs[i].mean()
+        owner[i] = min(big, key=lambda b: ((ys[b] - cy) ** 2 + (xs[b] - cx) ** 2).min())
+    full = np.kron(lab, np.ones((k, k), np.int32))
+    full = np.pad(full, ((0, h - full.shape[0]), (0, w - full.shape[1])))
+    rgba = np.asarray(img).copy()
+    poses = []
+    for b in sorted(big, key=lambda b: xs[b].min()):
+        mine = np.isin(full, [i for i, o in owner.items() if o == b])
+        im = rgba.copy()
+        im[~mine, 3] = 0
+        pim = Image.fromarray(im)
+        poses.append(pim.crop(pim.getchannel("A").point(lambda v: 255 if v > 40 else 0).getbbox()))
+    return poses
+
+
+def pack3():
+    """Pack 3 : P3-intervalles (appel, envol, recul, élan, surprise) et P3-gags (salut, crêpe,
+    colère, choc, pas de loup). Les gros plans (P3-gros-plans) sont rangés dans pieces/gros-plans."""
+    gi = os.path.join(GEN, "P3-intervalles.jpg")
+    gg = os.path.join(GEN, "P3-gags.jpg")
+    if not (os.path.exists(gi) and os.path.exists(gg)):
+        return None
+    from assembler_bureau import sans_traits  # import tardif : assembler_bureau importe ce module
+    # le générateur a tracé une ligne de sol sous les intervalles : effacée
+    inter = par_composantes(cut_out(sans_traits(Image.open(gi)), 40), 5, k=2, dil=0)
+    gags = par_composantes(cut_out(Image.open(gg), 40), 5)
+    p = dict(zip(("appel", "envol", "recul", "elan", "surprise"), inter))
+    p.update(zip(("salut", "crepe", "colere", "choc", "pas_de_loup"), gags))
+    out = os.path.join(PIECES, "pack3")
+    os.makedirs(out, exist_ok=True)
+    for n, im in p.items():
+        im.save(os.path.join(out, n + ".png"))
+    gp = os.path.join(GEN, "P3-gros-plans.jpg")
+    if os.path.exists(gp):
+        faces = cut_out(Image.open(gp), 40)
+        d = os.path.join(PIECES, "gros-plans")
+        os.makedirs(d, exist_ok=True)
+        noms = ("fier", "panique", "suie", "rage", "larmes", "etoiles")
+        for n, im in zip(noms, [f for r in rows_of(faces) for f in split_poses(r, 3, 6)]):
+            im.save(os.path.join(d, n + ".png"))
+    return p
+
+
+def gag_poses():
+    """Cases 3 à 5 : salut (victoire), choc cheveux dressés (sursaut), colère (on range ses cibles).
+    Renvoie les ancres des émotes de ces cases."""
+    from importer import HEIGHT, place, DENS
+    p3 = pack3()
+    if not p3:
+        return {}
+    idle = split_poses(Image.open(os.path.join(SRC, "idle.png")), 3, 6)[0]
+    scale = HEIGHT / idle.height
+    ref = cap_width(idle)
+    path = os.path.join(DST, "textures", "body.png")
+    body = Image.open(path).convert("RGBA")
+    anchors = {}
+    # le choc a les cheveux dressés : l'étalon est la largeur du corps, pas la tête
+    k = {"victory": ref / cap_width(p3["salut"]), "startled": ref / cap_width(p3["salut"]),
+         "sulk": ref / cap_width(p3["colere"])}
+    for key, name in (("victory", "salut"), ("startled", "choc"), ("sulk", "colere")):
+        i = GAG_CELLS[key]
+        cell, _, (x, y, w, h) = place(p3[name], scale * k[key], False, False)
+        body.paste(cell, ((i % 8) * CELL, (i // 8) * CELL))
+        anchors[i] = (round((x + w / 2) / DENS, 1), round((y + h * 0.3) / DENS, 1))
+    body.save(path, optimize=True)
+    return anchors
 
 
 def fit(img, max_w, max_h):
@@ -239,6 +362,7 @@ def main():
     subprocess.run([sys.executable, os.path.join(ROOT, "tools", "importer.py"), SRC, DST, "--name", "Nora", "--id", "nora",
                     "--license", "personnage original shiibi"], check=True)
     gag_cells()
+    anchors = gag_poses()
     index = props()
     muzzle, hand = muzzle_and_hand()
     t = os.path.join(DST, "template.toml")
@@ -247,7 +371,13 @@ def main():
     text = text.replace('[sheets.emotes]', '[sheets.props]\nfile = "textures/props.png"\ncell = [256, 256]\n\n[sheets.emotes]', 1)
     text += "\n[actions]\n# bout du canon (image de tir) et main de lancer, en points, personnage tourné vers la droite\n"
     text += f"muzzle = [{muzzle[0]}, {muzzle[1]}]\nhand = [{hand[0]}, {hand[1]}]\n"
-    text += "# images d'impact (silhouettes) au départ du coup : [tir, lancer]\nimpact = [78, 79]\n\n"
+    text += "# images d'impact (silhouettes) au départ du coup : [tir, lancer]\nimpact = [78, 79]\n"
+    if anchors:
+        text += "# poses de gag (pack 3) : salut, sursaut, colère\n"
+        text += "poses = { " + ", ".join(f"{k} = {v}" for k, v in GAG_CELLS.items()) + " }\n"
+        extra = ", ".join(f'"{i}" = [{a[0]}, {a[1]}]' for i, a in sorted(anchors.items()))
+        text = text.replace(" }\nexpressions", ", " + extra + " }\nexpressions", 1)
+    text += "\n"
     text += "[states.soot]\nframes = [77]\nfps = 1\nloop = true\n\n[props]\n"
     # lancer : armé, élan, smear (l'objet part), suivi ; un peu plus rapide
     text = text.replace("[states.throw]\nframes = [72, 73, 74]\nfps = 8", "[states.throw]\nframes = [72, 73, 14, 74]\nfps = 10")

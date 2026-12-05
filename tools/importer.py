@@ -54,7 +54,7 @@ STATES = {
     "hang": (60, 2, 3, True, True),
     "peek": (62, 2, 2, False, False),
     # actions (tir, lancer, se protéger) : facultatives, voir grille-standard.md
-    "shoot": (64, 5, 8, False, False),
+    "shoot": (64, 6, 8, False, False),
     "throw": (72, 3, 8, False, False),
     "duck": (75, 1, 1, True, False),
     # gag : assommée par terre après une grosse chute (facultatif)

@@ -65,7 +65,8 @@ Un skin peut s'en passer : le moteur ne propose alors pas le comportement corres
 | climb | 56 à 59 | 4 | 8 | oui | grimpe un mur placé **à droite**, mains plaquées au-dessus de la tête |
 | hang | 60, 61 | 2 | 3 | oui | suspendu à un rebord placé **au-dessus**, mains en haut de la cellule (y ≈ 8 pt), jambes qui se balancent |
 | peek | 62, 63 | 2 | 2 | non | tête, épaules et mains qui dépassent d'un rebord ; **coupé net à y = 124 pt** |
-| shoot, throw, duck | 64 à 75 | 5 + 3 + 1 | 8 | — | actions (Nora) |
+| shoot, throw, duck | 64 à 75 | 6 + 3 + 1 | 8 | — | actions (Nora) ; le coup part toujours à la 3e image du tir et du lancer |
+| poses de gag | 3, 4, 5 | 1 + 1 + 1 | — | — | salut (victoire), sursaut, colère : déclarées dans `[actions] poses`, elles remplacent l'animation le temps du gag |
 | ko | 76 | 1 | 1 | oui | assommé par terre après une grosse chute |
 | quirk | 80 à 87 | jusqu'à 8 | 8 | oui | geste signature (voir [personnalite.md](personnalite.md)) |
 

@@ -576,3 +576,48 @@ fn geste_signature_joue_puis_repos() {
     assert!(vu, "le geste signature n'a jamais été joué");
     assert!(p.state == State::Idle || p.state == State::Quirk);
 }
+
+// ---------------------------------------------------------------- poses de gag (pack 3)
+
+fn comic_posed() -> Pet {
+    let mut p = comic();
+    p.gag_poses = GagPoses { victory: Some(3), startled: Some(4), sulk: Some(5) };
+    p
+}
+
+#[test]
+fn pose_de_colere_puis_l_animation_reprend() {
+    let mut p = comic_posed();
+    run(&mut p, 3.0);
+    p.enter(State::Idle);
+    p.sulk();
+    run(&mut p, 0.5);
+    assert_eq!(p.frame, 5, "tape du pied");
+    assert!(p.overlays().iter().any(|o| o.name.starts_with("veine")), "veine de colère, pas de déprime");
+    run(&mut p, 3.0);
+    assert_eq!(p.gag(), None);
+    assert_ne!(p.frame, 5, "la pose ne reste pas collée après le gag");
+}
+
+#[test]
+fn sursaut_au_reveil_avec_sa_pose() {
+    let mut p = comic_posed();
+    run(&mut p, 3.0);
+    p.enter(State::Sleep);
+    p.poke(100.0);
+    p.step(0.01, &AREA);
+    assert_eq!(p.frame, 4);
+    run(&mut p, 2.0);
+    assert_ne!(p.frame, 4);
+}
+
+#[test]
+fn sans_poses_de_gag_rien_ne_change() {
+    let mut p = comic();
+    run(&mut p, 3.0);
+    p.enter(State::Idle);
+    p.sulk();
+    run(&mut p, 0.5);
+    assert!(![3, 4, 5].contains(&p.frame));
+    assert!(p.overlays().iter().any(|o| o.name == "deprime"));
+}
