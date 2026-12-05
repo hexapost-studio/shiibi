@@ -34,11 +34,12 @@ impl Tray {
         _proxy: EventLoopProxy<T>,
         _wrap: fn(MenuAction) -> T,
         _icon: (Vec<u8>, u32, u32),
-        _actions: bool,
+        _spec: super::MenuSpec,
     ) -> Option<Self> {
         None
     }
     pub fn set_hidden(&self, _hidden: bool) {}
+    pub fn check_skin(&self, _current: usize) {}
 }
 
 pub fn work_areas(event_loop: &ActiveEventLoop) -> Vec<Rect> {

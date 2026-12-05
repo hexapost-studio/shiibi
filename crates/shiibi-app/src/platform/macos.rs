@@ -331,6 +331,7 @@ pub fn cursor_position() -> Option<(f64, f64)> {
 pub struct Tray {
     _icon: tray_icon::TrayIcon,
     toggle: tray_icon::menu::MenuItem,
+    chars: Vec<tray_icon::menu::CheckMenuItem>,
 }
 
 impl Tray {
@@ -338,9 +339,10 @@ impl Tray {
         proxy: EventLoopProxy<T>,
         wrap: fn(MenuAction) -> T,
         icon: (Vec<u8>, u32, u32),
-        actions: bool,
+        spec: super::MenuSpec,
     ) -> Option<Self> {
-        use tray_icon::menu::{CheckMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+        use tray_icon::menu::{CheckMenuItem, IsMenuItem, Menu, MenuEvent, MenuItem, PredefinedMenuItem, Submenu};
+        let actions = spec.actions;
         let toggle = MenuItem::new("Masquer", true, None);
         let reset = MenuItem::new("Replacer en haut de l'écran", true, None);
         let target = MenuItem::new("Poser une cible", actions, None);
@@ -350,13 +352,24 @@ impl Tray {
         let quit = MenuItem::new("Quitter shiibi", true, None);
         let sep = PredefinedMenuItem::separator();
         let sep2 = PredefinedMenuItem::separator();
+        // personnages installés (cochée : celui qui est affiché) et réglages
+        let chars: Vec<CheckMenuItem> =
+            spec.skins.iter().enumerate().map(|(i, n)| CheckMenuItem::new(n, true, i == spec.current, None)).collect();
+        let open_skins = MenuItem::new("Ajouter mes personnages…", true, None);
+        let sep3 = PredefinedMenuItem::separator();
+        let mut sub_items: Vec<&dyn IsMenuItem> = chars.iter().map(|c| c as &dyn IsMenuItem).collect();
+        sub_items.push(&sep3);
+        sub_items.push(&open_skins);
+        let characters = Submenu::with_items("Personnage", true, &sub_items).ok()?;
+        let login = CheckMenuItem::new("Lancer à l'ouverture de session", true, spec.login, None);
+        let sep4 = PredefinedMenuItem::separator();
         let menu = if actions {
-            Menu::with_items(&[&toggle, &reset, &sep, &target, &grenade, &training, &clear, &sep2, &quit]).ok()?
+            Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep4, &target, &grenade, &training, &clear, &sep2, &quit]).ok()?
         } else {
-            Menu::with_items(&[&toggle, &reset, &sep, &quit]).ok()?
+            Menu::with_items(&[&toggle, &reset, &sep, &characters, &login, &sep2, &quit]).ok()?
         };
 
-        let ids = [
+        let mut ids = vec![
             (toggle.id().clone(), MenuAction::ToggleHidden),
             (reset.id().clone(), MenuAction::Reset),
             (target.id().clone(), MenuAction::PlaceTarget),
@@ -364,7 +377,11 @@ impl Tray {
             (training.id().clone(), MenuAction::ToggleTraining),
             (clear.id().clone(), MenuAction::ClearTargets),
             (quit.id().clone(), MenuAction::Quit),
+            (login.id().clone(), MenuAction::ToggleLogin),
+            (open_skins.id().clone(), MenuAction::OpenSkinsFolder),
         ];
+        ids.extend(chars.iter().enumerate().map(|(i, c)| (c.id().clone(), MenuAction::ChooseSkin(i))));
+
         let proxy = Mutex::new(proxy);
         MenuEvent::set_event_handler(Some(Arc::new(move |e: MenuEvent| {
             let Some(&(_, action)) = ids.iter().find(|(id, _)| *id == e.id) else {
@@ -383,10 +400,17 @@ impl Tray {
             .with_tooltip("shiibi")
             .build()
             .ok()?;
-        Some(Self { _icon: tray, toggle })
+        Some(Self { _icon: tray, toggle, chars })
     }
 
     pub fn set_hidden(&self, hidden: bool) {
         self.toggle.set_text(if hidden { "Afficher" } else { "Masquer" });
+    }
+
+    /// Coche seulement le personnage `current` (un clic sur la case cochée l'avait décochée).
+    pub fn check_skin(&self, current: usize) {
+        for (i, c) in self.chars.iter().enumerate() {
+            c.set_checked(i == current);
+        }
     }
 }

@@ -16,7 +16,23 @@ pub enum MenuAction {
     Grenade,
     ToggleTraining,
     ClearTargets,
+    /// Choisir le personnage n de la liste (le programme se relance).
+    ChooseSkin(usize),
+    ToggleLogin,
+    OpenSkinsFolder,
     Quit,
+}
+
+/// Ce que le menu de l'icône doit proposer.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub struct MenuSpec {
+    /// Le personnage sait tirer et lancer (Nora) : cibles, grenade, entraînement.
+    pub actions: bool,
+    /// Noms des personnages installés et index de celui qui est affiché.
+    pub skins: Vec<String>,
+    pub current: usize,
+    /// Lancement à l'ouverture de session déjà activé.
+    pub login: bool,
 }
 
 /// Déformation du corps (squash & stretch, recul), appliquée à tout le conteneur.

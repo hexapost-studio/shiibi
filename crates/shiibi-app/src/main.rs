@@ -11,6 +11,7 @@
 //! Options : `--skin <dossier>`, `--stats` (réveils et images par seconde toutes les 10 s).
 
 mod platform;
+mod settings;
 mod skin;
 
 use platform::MenuAction;
@@ -56,6 +57,9 @@ impl Stats {
 
 struct App {
     skin: &'static Skin,
+    /// Personnages installés (menu « Personnage ») et index de celui qui est affiché.
+    skins: Vec<settings::SkinEntry>,
+    current: usize,
     size: f64,
     proxy: EventLoopProxy<UserEvent>,
     window: Option<Window>,
@@ -91,10 +95,12 @@ fn seed() -> u64 {
 }
 
 impl App {
-    fn new(skin: &'static Skin, proxy: EventLoopProxy<UserEvent>, stats: bool) -> Self {
+    fn new(skin: &'static Skin, skins: Vec<settings::SkinEntry>, current: usize, proxy: EventLoopProxy<UserEvent>, stats: bool) -> Self {
         let now = Instant::now();
         Self {
             skin,
+            skins,
+            current,
             size: skin.size,
             proxy,
             window: None,
@@ -408,7 +414,13 @@ impl ApplicationHandler<UserEvent> for App {
         };
         self.presenter = platform::Presenter::new(&window);
         self.window = Some(window);
-        self.tray = platform::Tray::new(self.proxy.clone(), UserEvent::Menu, self.skin.tray_icon(), self.actions_enabled());
+        let spec = platform::MenuSpec {
+            actions: self.actions_enabled(),
+            skins: self.skins.iter().map(|s| s.name.clone()).collect(),
+            current: self.current,
+            login: settings::launch_at_login(),
+        };
+        self.tray = platform::Tray::new(self.proxy.clone(), UserEvent::Menu, self.skin.tray_icon(), spec);
         if self.tray.is_none() {
             eprintln!("shiibi : icône de menu indisponible (Ctrl+C pour quitter)");
         }
@@ -504,6 +516,24 @@ impl ApplicationHandler<UserEvent> for App {
     fn user_event(&mut self, event_loop: &ActiveEventLoop, event: UserEvent) {
         match event {
             UserEvent::Menu(MenuAction::Quit) => event_loop.exit(),
+            UserEvent::Menu(MenuAction::ChooseSkin(i)) => {
+                if i == self.current || i >= self.skins.len() {
+                    if let Some(t) = &self.tray {
+                        t.check_skin(self.current);
+                    }
+                    return;
+                }
+                let mut s = settings::Settings::load();
+                s.skin = Some(self.skins[i].id.clone());
+                s.save();
+                settings::relaunch(); // le nouveau personnage se charge proprement dans un nouveau processus
+            }
+            UserEvent::Menu(MenuAction::ToggleLogin) => settings::set_launch_at_login(!settings::launch_at_login()),
+            UserEvent::Menu(MenuAction::OpenSkinsFolder) => {
+                if let Some(d) = settings::user_skins_dir() {
+                    settings::open_folder(&d);
+                }
+            }
             UserEvent::Menu(MenuAction::Reset) => {
                 self.areas = platform::work_areas(event_loop);
                 self.drop_from_top();
@@ -654,6 +684,20 @@ fn main() {
             _ => {}
         }
     }
+    // personnage : --skin, sinon celui choisi dans le menu (réglages), sinon Mochi
+    let skins = settings::list_skins();
+    let chosen = settings::Settings::load().skin;
+    let mut current = usize::MAX;
+    let skin_arg = skin_arg.or_else(|| {
+        let i = chosen.and_then(|id| skins.iter().position(|s| s.id == id)).or_else(|| skins.iter().position(|s| s.id == "default"))?;
+        current = i;
+        Some(skins[i].dir.clone())
+    });
+    if current == usize::MAX {
+        if let Some(a) = skin_arg.as_ref().and_then(|p| p.canonicalize().ok()) {
+            current = skins.iter().position(|s| s.dir.canonicalize().ok().as_ref() == Some(&a)).unwrap_or(usize::MAX);
+        }
+    }
     let Some(skin) = find_skin(skin_arg) else {
         eprintln!("shiibi : skin introuvable (attendu : skins/default/textures/body.png). Utiliser --skin <dossier>.");
         std::process::exit(1);
@@ -683,7 +727,7 @@ fn main() {
     // Les mouvements bruts de la souris et du clavier ne servent à rien ici et
     // réveilleraient la boucle à chaque geste de l'utilisateur.
     event_loop.listen_device_events(DeviceEvents::Never);
-    let mut app = App::new(skin, event_loop.create_proxy(), stats);
+    let mut app = App::new(skin, skins, current, event_loop.create_proxy(), stats);
     if demo {
         app.demo = Some(Instant::now());
     }
