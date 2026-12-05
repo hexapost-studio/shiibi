@@ -24,6 +24,9 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       - uses: Swatinem/rust-cache@v2
       - run: cargo test --workspace
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"  # tomllib (Python 3.11+)
       - name: aucune image de skin coupée par le bord de sa case
         run: |
           python3 -m pip install --quiet pillow
